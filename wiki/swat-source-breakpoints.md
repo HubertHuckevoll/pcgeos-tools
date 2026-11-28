@@ -178,3 +178,23 @@ NEC(Warning(code)); Warning calls CWarningNotice in either build.
 Swat installs the CWARNINGNOTICE breakpoint for GEOS 2.x in
 Tools/swat/lib.new/swat.tcl:_check_fatal_error. NC compiler options can omit
 C locals, so automatic reports must also handle missing local symbols.
+
+## Automatic fatal-error reports
+
+The why command also invokes a procedure named PATIENT::ERROR_NAME, after
+selecting the fatal caller frame. A geos::ILLEGAL_HANDLE procedure can capture
+the rejected handle and earlier native frames without another breakpoint on
+every VM operation. Use frame register REGISTER FRAME for explicit frame
+values, and protect the report with restoration of the original frame token.
+Filter the stack in the handler when the report is only for one subsystem.
+Evidence: Tools/swat/lib.new/fatalerr.tcl:why, geterror;
+Tools/swat/lib.new/stack.tcl:func, print-frame.
+
+## Non-stopping EC warning reports
+
+why-warning selects the C/assembly caller frame, maps the code through the
+calling patient's Warnings type, then calls patient::WARNING_NAME if that
+command exists. A callback result of zero continues execution; a nonzero
+result stops at the warning breakpoint. A progress callback must return zero
+also when a requested local is unavailable. Evidence: Tools/swat/lib.new/
+fatalerr.tcl:why-warning and swat.tcl kernel warning breakpoint setup.

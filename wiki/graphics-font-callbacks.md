@@ -149,3 +149,81 @@ Kernel text decorations use the original font top after draw-mode adjustment;
 script displacement belongs to glyphs, not bars. Evidence:
 Library/Kernel/Graphics/graphicsText.asm:TextCallDriver and the saved pre-style
 position before KERNEL_STYLES processing.
+
+## Width and weight in generated outlines
+
+Native outline transforms must apply the selected font width and weight,
+not only the TextStyle bits. Nimbus SetupTMatrix and Bitstream GenerateMatrix
+already use the FontCommonAttrs. TrueType_Gen_Path applies the same two
+percentage factors to TM_e11 as InitDriversTransformMatrix applies to xx;
+the italic shear is a separate component. Widths from GrTextWidthWBFixed
+already include these factors, so scaling only the advance changes spacing
+without changing the glyph shape. Evidence: Driver/Font/Nimbus/nimbusMetrics.asm:
+SetupTMatrix; Bitstream/Main/mainPath.asm:BitstreamGenPath;
+TrueType/Adapter/ttpath.c:TrueType_Gen_Path, InitDriversTransformMatrix.
+
+The path scale also follows ttwidths.c:CalcScaleForWidths: fake bold, script
+half-scale, then width and weight. InitDriversTransformMatrix applies width
+and weight before script half-scale. Fixed-point truncation can therefore
+give small script differences between these two routes; equal percentage
+factors do not imply bit-identical matrices.
+
+CalcTransformMatrix keeps a separate heightScale, so fake bold changes
+TM_e11 without increasing TM_e22 for script text. Script scaling halves
+the horizontal and vertical scales independently, as the region renderer
+does. TrueType_Gen_Path skips percentage arithmetic for FWI_MEDIUM and
+FW_NORMAL. Evidence: these functions in Driver/Font/TrueType/Adapter/
+ttpath.c; InitDriversTransformMatrix in the same file; CalcScaleForWidths
+in Adapter/ttwidths.c.
+
+The EPS downloader creates a separate recording GState and sets its font
+and style, leaving width and weight at their default values. AddMetricsStyles
+applies the source run's width/weight separately. The driver's normal-value
+guards leave percentage scaling inactive in that download state, so it does
+not add a second width/weight factor. Evidence: Library/Trans/Graphics/Vector/EPS/Export/
+exportText.asm:DownloadFont, EmitCharacter, AddMetricsStyles;
+Include/Internal/fontDr.def:FontCommonAttrs default FCA_weight/FCA_width.
+
+## Empty raster spans and bitmap fill counts
+
+Region endpoints are inclusive. TrueType region rasterization rounds the
+left endpoint upward and the right endpoint downward. A subpixel interval
+can therefore contain no pixel (left > right). Reject it after clipping
+in FreeType/ttraster.c:Vertical_Region_Sweep_Span. VidCom/vidcomOutput.asm:
+DrawLRClippedRect also rejects such spans, including cached font data.
+
+This protects a count boundary across the font and video drivers:
+DrawSimpleRect passes right-left to the low-level rectangle routine.
+Dumb/VidMem/Clr24/clr24Output.asm:DrawOptRect increments this count and
+executes the pixel body before LOOP. For right-left=-1, the count becomes
+zero and LOOP wraps it to 65535, causing a segment-wide overwrite. An
+empty inclusive span must be rejected before this routine. A one-pixel
+span (left == right) remains valid. All paths are under Driver/Font/TrueType
+or Driver/Video as named above.
+
+## Resolve font substitution before direct FontInfo lookup
+
+GrGetFont only reads the selected GState font ID and size. It does not force
+font resolution. FontDrFindFontInfo performs an exact ID lookup. To inspect
+the font that GEOS will actually use, call FontDrLockFont with the locked
+GState in DS, release its returned font handle with FontDrUnlockFont, then
+read the updated GS_fontAttr before looking up FontInfo. Keep the GState
+locked throughout. MemUnlock alone is not sufficient: DoFontLock calls
+HandleP for a non-default font. NearUnlockFont unlocks the memory block and
+calls HandleV. Leaving that semaphore held blocks the next font access
+without a fatal-error warning.
+
+FindFont/SubstituteFont calls LibFindBestFace. IsFontAvailable can match
+manufacturer variants; LibFindBestFace writes the effective font ID, size
+and style back into the GState. TrueType getFontID replaces manufacturer
+bits with FM_TRUETYPE (0x5000) for configured mappings. An unresolvable
+requested Nimbus ID can therefore select a valid TrueType outline font.
+Do not classify the request as a bitmap font just because its exact FontInfo
+lookup fails. Sample effective IDs after a configured maker substitution
+are 0x1000 -> 0x5000 and 0x1200 -> 0x5200.
+
+Evidence: Library/Kernel/Graphics/graphicsGetState.asm:GrGetFont;
+graphicsFontDriver.asm:FontDrFindFontInfo; graphicsChars.asm:FontDrLockFont,
+FindFont, SubstituteFont, IsFontAvail, DoFontLock, NearUnlockFont;
+graphicsFont.asm:LibFindBestFace,
+IsFontAvailable; Driver/Font/TrueType/Adapter/ttinit.c:getFontID.

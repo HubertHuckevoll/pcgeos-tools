@@ -388,14 +388,22 @@ Library/Kernel/Graphics/graphicsFontDriver.asm:FontDrFindFontInfo.
 
 FGPF_POSTSCRIPT suppresses the driver prologue's font-top translation and Y
 flip. Supply baseline placement and Y inversion in the recording state's
-matrix; leave its integer pen at zero to retain fractional placement.
+matrix, then call GrMoveTo(glyphGS, 0, 0) after those matrix changes. The
+stored pen is in transformed coordinates: GetDocWWFPenPos inverse-transforms
+it through the current matrix. Without the explicit move, the driver's
+GrGetCurPos / GrApplyTranslationDWord sequence can cancel the caller's
+placement. This produces overlapping glyphs near the object origin. When
+decoding the recording, consume this setup move without treating it as a
+font contour. This also preserves empty-space and missing-outline handling.
 Nimbus uses MoveTo, LineTo, HLineTo, VLineTo, relative lines and curves;
 TrueType/Bitstream use moves, lines and curves. Generators also write comments
 and transforms. DR_FONT_GEN_PATH defines no status result. Evidence:
 Driver/Font/Nimbus/nimbusPath.asm:PathEmitPrologue, pathRoutines;
 Driver/Font/TrueType/Adapter/ttpath.c:TrueType_Gen_Path;
 Driver/Font/Bitstream/Main/mainOutline.asm;
-Library/Trans/Graphics/Vector/EPS/Export/exportText.asm:EmitCharacter.
+Library/Trans/Graphics/Vector/EPS/Export/exportText.asm:EmitCharacter;
+Library/Kernel/Graphics/graphicsUtils.asm:GetDocWWFPenPos, GrGetCurPos;
+graphicsState.asm:GrMoveTo and SetDocPenPos.
 
 GrDestroyGString with GSKT_KILL_DATA deletes a GST_CHUNK data chunk, but not
 its owning LMem block. With GSKT_LEAVE_DATA, both chunk and block survive.
@@ -465,3 +473,57 @@ PSL_doCtrlCharAdjustment; Library/Kernel/Graphics/graphicsTextMetrics.asm:
 GrTextWidthWBFixed; graphicsTextObject.asm:GraphicInLineWidth;
 Library/Trans/Graphics/Vector/EPS/Export/exportText.asm:HandleStyleRun,
 CheckSpecialChars.
+
+## Embedded graphics in standard text objects
+
+CommonFieldDraw stops each GrDrawTextField call before the next embedded
+graphic. It then calls DrawEmbeddedGraphic, which calls TG_GraphicRunDraw.
+GString graphics are played through GrDrawGStringAtCP; bitmap graphics can
+use the huge-bitmap recording path. Thus, a rejected raw C_GRAPHIC byte in
+a saved text field does not establish that standard inline graphics cannot
+print. Check the separate graphic commands and their attributes.
+
+Evidence: Library/Text/TextLine/tlCommonDraw.asm:CommonFieldDraw,
+DistanceToNextGraphic, DrawEmbeddedGraphic;
+Library/Text/TextGraphic/tgGraphic.asm:TG_GraphicRunDraw, DrawGraphicGString;
+Library/Text/TextGraphic/tgOptimize.asm:TG_CopyBitmap.
+
+## Bounds state and saved text fields
+
+GrGetGStringBoundsDWord creates a new null-window GState even when given an
+existing GState. It copies only font ID, point size, current matrix, line
+width and integer pen position. Other attributes, including character width,
+weight, style, mode, track kerning and space padding, must be present as
+GString commands when the bounds depend on them.
+
+PETextField's figBounds branch sets each run's TextAttr and uses BoundText
+and GrDrawTextAtCP. It does not include the saved automatic-hyphen flag. Its
+run bounds use TextMode, whereas actual GrDrawTextField draws at the saved
+baseline. The bounds branch also enters fieldLoop for zero characters; avoid
+passing an empty saved field to this bounds pass. Exporters that crop bitmap
+output to these bounds need an allowance for actual baseline placement and
+automatic hyphens, or separate glyph bounds.
+
+Evidence: Library/Kernel/Graphics/graphicsString.asm:
+GrGetGStringBoundsDWord (haveGState), PETextField (figBounds, fieldLoop),
+BoundText; graphicsText.asm:GrDrawTextField.
+
+## Memory bitmap coverage dispatch
+
+BM_EDIT_MASK on a color bitmap does not use the ordinary monochrome entry.
+VidCallMod first calls the color module's MaskInfo routine, then MonoEditMask.
+The latter uses the color bitmap's combined row stride and mask-byte count.
+A separate BMF_MONO bitmap uses MonoEntry with its own row layout. For 256
+pixels, an RGB row has 768 bytes and a mono row has 32 bytes. These can be
+streamed as separate parts of a mask-prefixed canonical image row, releasing
+each HugeArray lock before acquiring the other.
+
+Evidence: Driver/Video/Dumb/VidMem/Main/mainMain.asm:VidCallMod (editMask);
+Clr24/clr24Entry.asm:Clr24MaskInfo; Mono/monoEntry.asm:MonoEntry, MonoEditMask;
+Library/Kernel/Graphics/graphicsRaster.asm:CalcLineSize.
+
+For monochrome drawing, MM_SET uses setColor, which is selected from
+CMM_ON_BLACK by SetResetColor. Clear CMM_ON_BLACK when an MM_SET pass must
+always write one-bit coverage. Preserve the original mapping in the color
+pass. Evidence: Driver/Video/VidCom/vidcomUtils.asm:SetResetColor;
+Driver/Video/Dumb/DumbCom/dumbcomOutput.asm:ModeSET.

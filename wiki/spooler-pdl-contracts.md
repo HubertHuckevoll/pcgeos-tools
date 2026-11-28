@@ -13,3 +13,16 @@ Finalization errors matter even if all EndPage calls succeeded, because a PDL
 backend can write required document metadata at EndJob. Evidence:
 Library/Spool/Process/processThread.asm:ExitPrinterDriver, PrintFile,
 StoppedByError, CheckForErrors.
+
+# Printer options without driver UI
+
+The spooler owns the Options dialog and its paper-size control. A printer
+driver can return no custom UI and still use this dialog. Evidence:
+Library/Spool/UI/uiPrintControl.ui:PrinterChangeBox, PrinterPageSizeControl.
+
+Library/Spool/UI/uiSpoolSummonsUtils.asm:PrinterUICommon returns carry clear
+and zero set when neither SSPI_UI_IN_DIALOG_BOX nor SSPI_UI_IN_OPTIONS_BOX
+is set. This is success with no UI state to save. SavePrinterUIState must
+keep this result when it frees the temporary JobParameters block.
+SpoolChangeInteractionInitiate in UI/uiSpoolSummons.asm cancels opening the
+dialog if SavePrinterUIState returns carry set.

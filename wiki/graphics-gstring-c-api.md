@@ -341,10 +341,13 @@ GrTransformDWFixed and GrUntransformDWFixed transform PointDWFixed in place,
 retaining a signed 32-bit integer and 16-bit fraction for each coordinate.
 Use a separate null-window GState for a page transform; do not overwrite a
 playback state's path or matrix. For a captured path, transform the explicit
-vertices/control points into the coordinate system used when painting. A
-fill/clip can use physical page coordinates. A stroke can use the inverse
-final painting transform, then apply that transform with its stroke attributes.
-This retains affine line widths and changing definition matrices. Evidence:
+vertices/control points into physical page coordinates, including each
+section's definition matrix. GEOS line widths do not scale with the GState
+matrix; apply only the page matrix when stroking these points. PDF retains
+the current path across q/Q, so ordinary strokes can construct geometry under
+the object matrix, restore the matrix, then stroke. The EPS exporter explicitly
+uses transformed coordinates for the same reason (exportGString.asm:
+EmitDrawRect, EmitStartStrokeStuff). Evidence:
 CInclude/graphics.h:PointDWFixed and transform declarations;
 Library/Kernel/Graphics/graphicsC.asm:GRTRANSFORMDWFIXED/CTransDWCommon;
 graphicsUtils.asm:GrTransformDWFixed, GrUntransformDWFixed;
@@ -527,3 +530,15 @@ CMM_ON_BLACK by SetResetColor. Clear CMM_ON_BLACK when an MM_SET pass must
 always write one-bit coverage. Preserve the original mapping in the color
 pass. Evidence: Driver/Video/VidCom/vidcomUtils.asm:SetResetColor;
 Driver/Video/Dumb/DumbCom/dumbcomOutput.asm:ModeSET.
+
+## GrObj metadata escapes in drawing streams
+
+Stored GrObj drawings can contain GR_ESCAPE records 0x4100 through 0x410c.
+Library/GrObj/grobjConstant.def:GrObjGStringEscs defines class, instance,
+object-end and drawing-part metadata in this range. Include/gstring.def maps
+GR_ESCAPE playback to PEComment, so native drawing does not paint the payload.
+A print exporter can ignore these defined metadata records and still process
+the following drawing commands. This does not establish support for other
+escape codes. OpEscape has a five-byte header: opcode, word code, word payload
+size. GrGetGStringElement copies the requested prefix and returns the full
+record size (Library/Kernel/Graphics/graphicsString.asm:GrGetGStringElement).

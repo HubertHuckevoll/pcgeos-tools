@@ -571,3 +571,21 @@ This matters when a rotated object falls back to an untransformed default
 bitmap font: its glyphs can extend away from the transformed text box.
 The missing-family fallback and bitmap transform behavior are described in
 graphics-font-callbacks.md, Missing-family fallback and device text.
+
+## PDF backend and ImpEx interfaces
+
+Library/Trans/Graphics/Vector/PDF/pdf.gp exports PDFCREATE, PDFSTARTPAGE,
+PDFSETTRANSFORM, PDFGSTRING, PDFENDPAGE and PDFDESTROY. It does not export
+the Trans* entry points required by an ImpEx translator. Include/pdf.def
+declares its current API. This is a printer backend despite its source location
+under Trans. Driver/Printer/PDF/pdf.gp imports it as a normal library; the
+product filetree installs it in SYSTEM, not SYSTEM/IMPEX. Evidence:
+Tools/build/product/bbxensem/bbxensem.filetree. Output uses a stream token and
+strategy through pdfStream.asm:PDFSTREAMWRITE, which calls DR_STREAM_WRITE.
+
+ImpEx supplies a destination file handle and transfer VM chain in ExportFrame
+(Include/Internal/xlatLib.def). The SVG adapter accepts CIF_GRAPHICS_STRING
+and passes these fields to SvgExport; SvgExport loads the chain with
+GrLoadGString(GST_VMEM). Evidence: Library/Trans/Graphics/Vector/Svg/
+svgAdapter.goc:SvgAdapterExport and Library/SvgLib/Export/
+svgExport.goc:SvgExport.

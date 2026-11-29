@@ -295,6 +295,36 @@ Evidence: `Library/Kernel/Initfile/initfileLow.asm:ValidateIniFile`,
 
 ## Product build after cleanup
 
+`Tools/build/build/build.pl` deletes the destination tree before shipping
+files when `deleteDestTree` and `shipFiles` are true.
+`Tools/build/product/bbxensem/fg.build` sets `deleteDestTree=true`.
+A full FreeGEOS product build removes the complete destination tree,
+including the local installation and its user files.
+`buildbbx.pl` disables the deletion prompt; a nonempty `.local` list
+disables deletion. `miscbuild.pl:DeleteTreeCommon` stops the build if
+cleanup leaves files. The Windows `RmTree` routines in
+`Tools/build/build/fileutil.pl` and `Scripts/buildbbx.pl` use
+`rmtree(path, 0, 0)` so File::Path can clear read-only attributes.
+The third argument must not be 1: that mode skips read-only files,
+including the INI files protected by GSETUP. Unix cleanup uses
+`rm -rf`; file read-only bits do not prevent deletion from a writable
+parent directory.
+
+The deletion prompt flag does not enable deletion.
+`var.pl:SetVars` reads `default.build` through `FindBuildFile`;
+`ReadVars` returns without settings when the file is missing.
+If no build file or argument sets `deleteDestTree`, the destination
+tree is reused. Do not infer deletion from the prompt setting.
+
+`template.pl:ParseTemplateFileAndSend` checks input and output open
+failures. `fileutil.pl:Unix2Dos` converts the output through a temporary
+file and copies it back. GSETUP marks its lower INI files read-only
+during activation; full product builds remove them before generation.
+`build.pl` stops before image creation after file-generation errors
+and returns a nonzero status for recorded errors.
+`Scripts/buildbbx.pl` returns 1 when gbuild fails; a raw Perl
+`system` wait status must not be passed directly to `exit`.
+
 `~/pcgeos-tools/shinyproduct.sh` removes the GFS source tree before it
 runs `Scripts/buildbbx.pl`. The build must then use `shipFiles=true`
 (answer `y` to `Copy geodes from Installed to target?`). The prompt default

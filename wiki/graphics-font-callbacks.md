@@ -227,3 +227,31 @@ graphicsFontDriver.asm:FontDrFindFontInfo; graphicsChars.asm:FontDrLockFont,
 FindFont, SubstituteFont, IsFontAvail, DoFontLock, NearUnlockFont;
 graphicsFont.asm:LibFindBestFace,
 IsFontAvailable; Driver/Font/TrueType/Adapter/ttinit.c:getFontID.
+
+## Transformed TrueType font cache entries
+
+The persistent font-block cache does not accept transformed font blocks.
+TrueType_Gen_Widths bypasses TrueType_Cache_LoadFontBlock when
+FontMatrix.FM_flags has TF_COMPLEX, and skips the corresponding initial
+cache write. TrueType_Gen_Chars also skips its glyph cache write when
+FontBuf.FB_flags has FBF_IS_COMPLEX. The cache key itself contains point
+size, width, weight and implemented styles, but no transformation matrix.
+The guards are therefore required. Evidence: Driver/Font/TrueType/Adapter/
+ttwidths.c:TrueType_Gen_Widths; ttchars.c:TrueType_Gen_Chars;
+ttacache.c:TrueType_Cache_UpdateFontBlock; ttacache.h:TrueTypeCacheBufSpec.
+
+The kernel's in-memory font lookup checks the complex-transform flag and
+matrix separately (Library/Kernel/Graphics/graphicsChars.asm:IsFontInUse,
+AddInUseEntry). These checks must also remain intact.
+
+## C font width getter dispatch
+
+The C entry GRGETFONTWIDTH must call GrGetFontWidth, which selects FCA_width.
+GrGetFontWeight selects FCA_weight. The former wrapper called the weight
+getter, so C callers read weight as width. Native assembly width queries
+were unaffected. This matters for TrueType_Gen_Path and PDF glyph outlines:
+a condensed run at normal weight could receive a full-width outline.
+Evidence: Library/Kernel/Graphics/graphicsFontC.asm:GRGETFONTWIDTH;
+graphicsFont.asm:GrGetFontWidth, GrGetFontWeight;
+Driver/Font/TrueType/Adapter/ttpath.c:TrueType_Gen_Path;
+Library/Trans/Graphics/Vector/PDF/pdfGeos.c:glyphPath.

@@ -7,7 +7,8 @@ wmake install
 
 # Build all the tools
 cd ~/pcgeos/Installed/Tools
-pmake install
+yes | clean
+pmake install -P -L 2 -J 2
 
 # Build all the geodes and the product
 shinygeodes.sh

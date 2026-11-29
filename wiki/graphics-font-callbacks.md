@@ -255,3 +255,23 @@ Evidence: Library/Kernel/Graphics/graphicsFontC.asm:GRGETFONTWIDTH;
 graphicsFont.asm:GrGetFontWidth, GrGetFontWeight;
 Driver/Font/TrueType/Adapter/ttpath.c:TrueType_Gen_Path;
 Library/Trans/Graphics/Vector/PDF/pdfGeos.c:glyphPath.
+
+## Missing-family fallback and device text
+
+FontMapping assigns GEOS font IDs to installed TrueType family names; it is
+not a general missing-font alias table. getFontID in
+Driver/Font/TrueType/Adapter/ttinit.c reads the installed family's name and
+replaces the mapped ID's manufacturer bits with FM_TRUETYPE.
+
+If LibFindBestFace cannot find the requested family, it calls GrGetDefFontID.
+This supplies both the system font ID and the system point size, replacing
+the requested size. It also resets width and weight to normal. Evidence:
+Library/Kernel/Graphics/graphicsFont.asm:LibFindBestFace (useDefaultFont,
+bitmapFontFound); graphicsChars.asm:GrGetDefFontID and FindFont.
+
+The default bitmap font has no transformed glyph data. UpdateFontOpts selects
+GS_complexOpcode from FontBuf.FB_flags/FBF_IS_COMPLEX, and VidCom's character
+code dispatches through that opcode. The resulting fixed device glyph can
+therefore lose the requested rotation and scaling, including printer DPI
+scaling. Evidence: graphicsChars.asm:UpdateFontOpts;
+Driver/Video/VidCom/vidcomChars.asm (GS_complexOpcode dispatch).

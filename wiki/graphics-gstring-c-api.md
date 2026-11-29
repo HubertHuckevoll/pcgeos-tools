@@ -554,3 +554,20 @@ point after playback of a validated record. Otherwise a following curve-to
 can start from an old object origin. The recording branches update the pen.
 Evidence: Library/Kernel/Graphics/graphicsSpline.asm, named entries and
 SetFinalPenPosition; graphicsOutput.asm:TrivialRejectFar.
+
+## Text-region clipping differs between display and printing
+
+VisTextDraw passes TCBF_PRINT for DF_PRINT drawing. TextDrawRegionCallback
+passes DF_PRINT to TR_RegionTransformGState in this case.
+SmallRegionTransformGState skips SmallSetClip for DF_PRINT; display drawing
+sets an object-local clip from VI_bounds minus the text margins. TextDraw
+also skips TextCheckCanDraw for printing. Thus text that falls outside a
+text object's display clip can still be recorded in a print GString.
+Evidence: Library/Text/Text/textMethodDraw.asm:VisTextDraw, TextDraw,
+TextDrawRegionCallback; TextRegion/trSmallGState.asm:
+SmallRegionTransformGState, SmallSetClip.
+
+This matters when a rotated object falls back to an untransformed default
+bitmap font: its glyphs can extend away from the transformed text box.
+The missing-family fallback and bitmap transform behavior are described in
+graphics-font-callbacks.md, Missing-family fallback and device text.

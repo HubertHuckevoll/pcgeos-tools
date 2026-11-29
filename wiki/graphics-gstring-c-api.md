@@ -343,10 +343,11 @@ Use a separate null-window GState for a page transform; do not overwrite a
 playback state's path or matrix. For a captured path, transform the explicit
 vertices/control points into physical page coordinates, including each
 section's definition matrix. GEOS line widths do not scale with the GState
-matrix; apply only the page matrix when stroking these points. PDF retains
-the current path across q/Q, so ordinary strokes can construct geometry under
-the object matrix, restore the matrix, then stroke. The EPS exporter explicitly
-uses transformed coordinates for the same reason (exportGString.asm:
+matrix. Ordinary strokes must serialize vertices after applying the object
+matrix, and keep the page matrix active during construction and stroking.
+Changing the PDF matrix between those steps does not preserve their placement
+in the tested PDF renderers. The EPS exporter explicitly
+uses transformed coordinates for this reason (exportGString.asm:
 EmitDrawRect, EmitStartStrokeStuff). Evidence:
 CInclude/graphics.h:PointDWFixed and transform declarations;
 Library/Kernel/Graphics/graphicsC.asm:GRTRANSFORMDWFIXED/CTransDWCommon;
@@ -542,3 +543,14 @@ the following drawing commands. This does not establish support for other
 escape codes. OpEscape has a five-byte header: opcode, word code, word payload
 size. GrGetGStringElement copies the requested prefix and returns the full
 record size (Library/Kernel/Graphics/graphicsString.asm:GrGetGStringElement).
+
+## Curve and spline endpoints during null-window playback
+
+GrDrawCurveReal, GrDrawCurveToReal, GrDrawSplineReal and GrDrawSplineToReal
+call TrivialRejectFar before SetFinalPenPosition. With GS_window zero,
+TrivialRejectFar exits the drawing call, so the pen does not reach the final
+control point. Exporters using a null-window GState must restore the last
+point after playback of a validated record. Otherwise a following curve-to
+can start from an old object origin. The recording branches update the pen.
+Evidence: Library/Kernel/Graphics/graphicsSpline.asm, named entries and
+SetFinalPenPosition; graphicsOutput.asm:TrivialRejectFar.

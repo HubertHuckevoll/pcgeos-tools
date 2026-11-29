@@ -105,7 +105,7 @@ Feature plans should be plain, spec'ed-down markdown: headings, paragraphs, list
 
 When creating folders in a project directory, make sure they start with an uppercase letter.
 
-Don't hesitate to add plenty of explanatory comments (ASD-STE100).
+Don't hesitate to add plenty of explanatory comments (ASD-STE100). Make sure comments are self contained and need no knowledge of earlier behaviour.
 
 When adding author information (usually in comments, frontmatter, etc), use "Codex/MeyerK".
 

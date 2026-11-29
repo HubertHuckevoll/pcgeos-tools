@@ -8,4 +8,4 @@ wmake install
 # Build all the tools
 cd ~/pcgeos/Installed/Tools
 yes | clean
-pmake install -P -L 2 -J 2
+pmake -P -L 2 -J 2 install

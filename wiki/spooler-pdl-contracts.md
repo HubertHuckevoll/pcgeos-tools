@@ -26,3 +26,13 @@ is set. This is success with no UI state to save. SavePrinterUIState must
 keep this result when it frees the temporary JobParameters block.
 SpoolChangeInteractionInitiate in UI/uiSpoolSummons.asm cancels opening the
 dialog if SavePrinterUIState returns carry set.
+
+# Printer device names are configuration identifiers
+
+The printer category's device key is read into JP_deviceName in
+Library/Spool/UI/uiPrintControl.asm. InitPrinterDriver in
+Library/Spool/Process/processThread.asm passes this string to DRE_SET_DEVICE.
+PrintSetDevice in Driver/Printer/PrintCom/printcomInfo.asm uses
+EnumerateDevice to map the name to the driver's device table. Thus, a
+DefPrinter name change must include an update of saved device values, or
+support for the old name. The name is not only a display label.

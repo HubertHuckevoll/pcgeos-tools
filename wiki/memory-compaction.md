@@ -1,6 +1,7 @@
 # Memory compaction and manual cleanup
 
 - Glue's `Fixed size should be reduced` warning is a heuristic at more than 1024 bytes, summing `sd->size` for `RESF_FIXED` resources. Uninitialized data and stack are reported separately, so this is not the full runtime fixed-memory footprint (`Tools/glue/geo.c:GeoPrepare`, resource summary loop and `fixedSize` test).
+- Glue's large-resource warning starts above 10000 bytes per resource, not at the 64 KB segment limit. Its empty-code-segment message comes from moving zero-length, ungrouped CODE segments into dgroup so that they do not become geode resources. These messages alone do not indicate invalid output (`Tools/glue/geo.c:GeoPrepare`, empty CODE loop and resource summary loop).
 - C `ThreadCreate` accepts a virtual far entry pointer: `Library/Kernel/Thread/threadC.asm:THREADCREATE` starts `_THREADCREATE_callback`, which invokes the entry through `ProcCallFixedOrMovable`; `Include/thread.def:ThreadCreateVirtual` explicitly documents that the C stub already accepts this. A movable resource containing a thread's whole lifetime loop remains locked for that invocation, including semaphore waits. Merely removing `fixed` therefore does not recover that code's memory while the thread lives; separate short-lived work from the lifetime loop (`Library/Kernel/Geodes/geodesResource.asm:ProcCallFixedOrMovable`).
 
 - A C thread entry in movable code should return its word exit value. The

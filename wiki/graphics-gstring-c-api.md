@@ -178,6 +178,13 @@ GString and restores the saved GState. Close the definition before destroying
 its state on an export error. Evidence: graphicsState.asm:GrDestroyState;
 graphicsPath.asm:GrBeginPath and GrEndPath.
 
+GrEndPath also discards attribute changes made during the path definition.
+GrFillPath uses the area attributes current at paint time, not the colors
+recorded inside the path. A PDF interpreter must therefore apply the current
+PDF fill color after GrEndPath when the PDF changes color after path geometry.
+Evidence: graphicsPath.asm:GrBeginPath (GrSaveState), GrEndPath
+(GrRestoreState), and GrFillPath; Appl/PDFViewer/main/gfx.goc:GfxFillPath.
+
 ## Watcom pattern getter return ABI
 
 The kernel C entries GRGETTEXTPATTERN and GRGETAREAPATTERN return packed

@@ -303,3 +303,23 @@ code dispatches through that opcode. The resulting fixed device glyph can
 therefore lose the requested rotation and scaling, including printer DPI
 scaling. Evidence: graphicsChars.asm:UpdateFontOpts;
 Driver/Video/VidCom/vidcomChars.asm (GS_complexOpcode dispatch).
+
+
+## Native PDF standard fonts and embedded fonts
+
+The native PDF exporter selects a standard PDF face before it tries TrueType
+embedding. Base14Font maps Nimbus Mono to Courier, Nimbus Sans to Helvetica,
+and Nimbus Roman to Times. Mapped TrueType IDs also require the expected
+registered family name. PdfFontRegister is called only when Base14Font has
+no match and the native outline font has normal width and weight, without
+TS_OUTLINE. Thus a PDF with no FontFile2 object can still contain font text.
+
+PdfBegin writes all 14 standard font objects, even if they are unused.
+A pdffonts list alone does not show which face paints the text. Check the
+page's Tf and Tj operators and its font resource references. PdfText writes
+one positioned text object per call; text calls it once per character to
+preserve native advances. This increases file size without converting text
+to glyph paths.
+
+Evidence: Library/Trans/Graphics/Vector/PDF/pdfGeos.c:Base14Font and text;
+pdfWriter.c:PdfBegin, PdfEndPage and PdfText.

@@ -323,3 +323,21 @@ character to preserve native advances without PDF font-width tables.
 
 Evidence: Library/Trans/Graphics/Vector/PDF/pdfGeos.c:Base14Font and text;
 pdfWriter.c:PdfBegin, PdfEndPage and PdfText.
+
+
+## Transformed TrueType bitmap limits
+
+TrueType bitmap glyph dimensions use bytes, and their drawing offsets use
+signed bytes. IsRegionNeeded in Driver/Font/TrueType/Adapter/ttwidths.c must
+use the original FontBuf.FB_height for its glyph-matrix size check.
+AdjustFontBuf has already transformed FB_pixHeight; a 90-degree rotation
+can make that value zero. Applying the glyph matrix to it again loses the
+rotated extent and applies scaling twice.
+
+The baseline and script offset checks must include both signs. A negative
+offset outside the signed-byte range wraps by 256 pixels when stored in
+CharData.CD_xoff or CD_yoff. A lower zoom can hide this error. Region glyphs
+use signed-word offsets instead. Evidence: ttwidths.c:IsRegionNeeded and
+AdjustFontBuf; Adapter/ttchars.c:TrueType_Gen_Chars;
+Include/Internal/fontDr.def:CharData, RegionCharData. The bitmap/region
+selection uses MAX_BITMAP_SIZE (125) from Adapter/ttadapter.h.

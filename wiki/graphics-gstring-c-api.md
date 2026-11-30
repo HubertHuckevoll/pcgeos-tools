@@ -618,3 +618,14 @@ Evidence: Appl/PDFViewer/main/gfx.goc:buildImageStream and opBeginImage;
 main/stream.goc:SubStreamInit, StreamFree and FlateStreamReadRaw;
 main/dctStream.c:DCTSrcFill; main/parser.c:ParserShift and ParserGetObj
 (inlineImg token-buffer handling).
+
+
+## Rectangle edges inside paths
+
+GrDrawRect inside a path supplies geometric corners. FillPathRect and
+doRect in Library/Kernel/Graphics/graphicsPathLow.asm transform those four
+corners and pass them to GrRegionPathAddPolygon. Do not subtract one source
+unit from an edge to account for inclusive device pixels. This collapses
+a 1-by-1 source rectangle even if its transform covers a large area.
+Evidence: Appl/PDFViewer/main/gfx.goc:opRectangle; MEETING.PDF uses transformed
+unit rectangles for its filled page border.

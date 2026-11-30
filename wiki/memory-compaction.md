@@ -48,3 +48,20 @@
 - PNGLib chunk metadata has a separate ownership handoff from the output bitmap. A successful `pngImportProcessChunks()` returns `idatChunksHan` to the caller; `pngImportInitIDATProcessingState()` stores it in `pngIDATState.idatChunksHan`, and `pngImportCleanupIDATProcessingState()` frees it along with the row/input buffers. An early exit between scanning and state initialization must release the metadata itself. Evidence: `Library/PngLib/pngimp.c` (these three routines), `Library/Breadbox/ImpGraph/IMPBMP/imppng.goc:PngImport`, and `Appl/Breadbox/Graphvwr/IMPBMP/imp_bmp.goc:ImpPNGProcessFile`.
 
 - `ObjCallInstanceNoLock` returns DS fixed up to the original block after relocation; even a locked LMem/object block may move during a call. Do not restore a saved raw DS over that returned segment. Save chunk handles instead, and re-dereference instance pointers after calls. Evidence: `Library/Kernel/Object/objectClass.asm:ObjCallInstanceNoLock` (contract); `Library/User/Gen/genClassCommon.asm:GenGenSetUsable` forces specific building through `MSG_SPEC_SET_USABLE`.
+
+## Movable code and stable resource IDs
+
+Adding a code segment can change implicit resource IDs. To fix the order,
+list all existing resources in their linked order in the GP file, retain
+their allocation attributes, enable nosort, and append new resources.
+Tools/glue/parse.y records resource declarations in seg_Info; geo.c,
+GeoPrepare, uses that list when noSort is set. Without nosort it sorts
+resources by fixed/preload attributes. Check both EC and NC resource maps.
+
+A near function pointer contains no code segment. Its caller and target
+must stay in the same code resource. PDFViewer's Operator.func in gfx.h
+is a near pointer: GfxExecOp and all opTab handlers stay in GFXCore.
+Helpers in another resource must use far calls, including any calls back
+to the core. gfx.goc keeps its near GfxObjFree in the operator loop and
+uses the general ObjFree in moved helpers. Check compiler object code for
+cross-segment calls as well as linker success.

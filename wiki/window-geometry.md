@@ -66,3 +66,14 @@
   RSA_CHOOSE_OWN_SIZE, marks size/position invalid, and calls UpdateWinPosSize.
   The existing content and sizing hints then determine the size; no fixed
   outer width is required. Evidence: Library/SpecUI/CommonUI/CWin/cwinGeometry.asm.
+- Set a GenView's document bounds before drawing its content. A bounds
+  change calls OLPaneFinishSetDocSize, which calls FullyInvalidateView when
+  the view is built. That can cause a second draw. GenViewSetDocBounds skips
+  this work if all bounds are unchanged. For GenDocument subclasses, the
+  duplicated display and view exist before MSG_GEN_DOCUMENT_ATTACH_UI_TO_DOCUMENT;
+  its superclass connects the content through CallSetContent. Thus an override
+  can set the view bounds before calling the superclass. Evidence:
+  Library/User/Gen/genView.asm:GenViewSetDocBounds;
+  Library/SpecUI/CommonUI/CView/cviewPane.asm:OLPaneFinishSetDocSize;
+  Library/SpecUI/CommonUI/CMain/cmainDocPhysical.asm:
+  OLDocumentCreateUIForDocument, OLDocumentAttachUIToDocument and CallSetContent.

@@ -596,3 +596,25 @@ and passes these fields to SvgExport; SvgExport loads the chain with
 GrLoadGString(GST_VMEM). Evidence: Library/Trans/Graphics/Vector/Svg/
 svgAdapter.goc:SvgAdapterExport and Library/SvgLib/Export/
 svgExport.goc:SvgExport.
+
+## PDF inline image stream boundaries
+
+Inline images use a SubStream over the current lexer stream. The SubStream
+owns its dictionary but not the page stream; StreamFree stops at this wrapper.
+The EI operator belongs to the page content, outside the image filters.
+Finish filtered image data before reading EI through the lexer. Do not drain
+an unfiltered SubStream to EOF: that would consume the remaining page content.
+Flate and JPEG can use block input reads over a direct SubStream if they
+return unused input to its parent with StreamUnread. Flate does this before
+releasing its zlib state; JPEG does it before releasing its source buffer.
+StreamUnread stores returned bytes in reverse order. StreamGetChar,
+StreamLookChar, StreamSkipLookedChar and StreamRead use them before reading
+more data. Reset and seek clear them. One-byte decoder input reads add one
+decoder call per byte of compressed input. Finish image filters with block
+reads. Keep StreamGetLine with StreamGetChar in stream_TEXT: its character
+loop otherwise makes a movable resource call for each byte. See also
+geode-library-ldf.md, Calling callbacks within the active code resource.
+Evidence: Appl/PDFViewer/main/gfx.goc:buildImageStream and opBeginImage;
+main/stream.goc:SubStreamInit, StreamFree and FlateStreamReadRaw;
+main/dctStream.c:DCTSrcFill; main/parser.c:ParserShift and ParserGetObj
+(inlineImg token-buffer handling).

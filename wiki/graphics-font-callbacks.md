@@ -228,6 +228,34 @@ FindFont, SubstituteFont, IsFontAvail, DoFontLock, NearUnlockFont;
 graphicsFont.asm:LibFindBestFace,
 IsFontAvailable; Driver/Font/TrueType/Adapter/ttinit.c:getFontID.
 
+## C nearest-face entry name
+
+CInclude/font.h declares GrFindNearestPointsize, but its Watcom alias names
+GRFINDNEARESTPOINTSIZE. The actual C wrapper and kernel export are named
+GRFINTNEARESTPOINTSIZE. Code that needs this API must use the existing export
+name or correct the binding; adding a new kernel export is not required.
+The wrapper returns Boolean success and writes only the low byte of
+styleFound, although the C argument points to a word. Initialize that word
+before use. Evidence: CInclude/font.h (declaration and pragma Alias),
+Library/Kernel/Graphics/graphicsFontC.asm:GRFINTNEARESTPOINTSIZE, and
+Library/Kernel/geos.gp (export GRFINTNEARESTPOINTSIZE).
+
+## PDF viewer and TrueType Unicode differences
+
+The TrueType driver's GEOS byte map and PDFViewer's legacy map differ at
+C6 and D7. The driver uses U+0394 and U+25C6; the viewer uses U+2206 and
+U+25CA. Do not share these two complete maps without accounting for those
+differences. Evidence: CInclude/Internal/geosUnicode.h, included by
+Driver/Font/TrueType/Adapter/ttcharmapper.c, and
+Appl/PDFViewer/gfxFont2.goh:geosCharMap. The native PDF exporter uses the
+driver's map; PDFViewer's local TrueType selection retains Symbol fallback
+for the legacy Increment/Lozenge bytes.
+
+TrueType cache identity is weak for same-size file replacements:
+ttinit.c:CalcMagicNumber returns zero, and ttacache.c uses the registered
+filename, size and magic in cache comparisons. TTOE_magicWord must not be
+treated as a content checksum.
+
 ## Transformed TrueType font cache entries
 
 The persistent font-block cache does not accept transformed font blocks.

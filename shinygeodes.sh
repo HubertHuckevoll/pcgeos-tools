@@ -8,7 +8,7 @@ getamd.sh
 set -o pipefail
 cd ~/pcgeos/Installed
 yes | clean
-pmake -P -L 1 -J 1 2>&1 | tee ~/build.log
+pmake -P -L 4 -J 4 2>&1 | tee ~/build.log
 
 # Build product
 shinyproduct.sh

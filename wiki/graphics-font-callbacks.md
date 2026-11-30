@@ -316,10 +316,10 @@ TS_OUTLINE. Thus a PDF with no FontFile2 object can still contain font text.
 
 PdfBegin writes all 14 standard font objects, even if they are unused.
 A pdffonts list alone does not show which face paints the text. Check the
-page's Tf and Tj operators and its font resource references. PdfText writes
-one positioned text object per call; text calls it once per character to
-preserve native advances. This increases file size without converting text
-to glyph paths.
+page's Tf and Tj operators and its font resource references. text groups
+font glyphs into one text object per GEOS run, with ET before outline
+fallback and decorations. PdfText writes one absolute Tm/Tj pair per
+character to preserve native advances without PDF font-width tables.
 
 Evidence: Library/Trans/Graphics/Vector/PDF/pdfGeos.c:Base14Font and text;
 pdfWriter.c:PdfBegin, PdfEndPage and PdfText.

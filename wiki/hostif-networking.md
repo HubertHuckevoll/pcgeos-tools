@@ -79,6 +79,16 @@ SocketConnect succeeds; the old native SSL placement before SocketConnect
 passes a zero host connection handle. HTTPGet checks the post-connect binding
 result before the TLS handshake.
 
+## TLS server identity
+
+The host-only SSL library exports SSL_set_tlsext_host_name and forwards it
+to HIF_SSL_SET_TLSEXT_HOST_NAME. This call sets the SNI name. The guest API
+has no separate call to set the expected certificate name, configure trust
+roots, or get the certificate verification result. See Library/SSL/ssl.gp,
+the host-only branch of Library/SSL/ssl/ssl_lib.c, and CInclude/hostif.h.
+Check certificate and name validation in the host before using this API to
+send credentials.
+
 ## SSL pointer representation
 
 Host-only SSL_read, SSL_write and SSL_set_tlsext_host_name pass raw far

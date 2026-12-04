@@ -311,8 +311,8 @@ The native PDF exporter selects a standard PDF face before it tries TrueType
 embedding. Base14Font maps Nimbus Mono to Courier, Nimbus Sans to Helvetica,
 and Nimbus Roman to Times. Mapped TrueType IDs also require the expected
 registered family name. PdfFontRegister is called only when Base14Font has
-no match and the native outline font has normal width and weight, without
-TS_OUTLINE. Thus a PDF with no FontFile2 object can still contain font text.
+no match and the native outline font has positive width, normal weight and
+no TS_OUTLINE. Thus a PDF with no FontFile2 object can still contain font text.
 
 PdfBegin writes all 14 standard font objects, even if they are unused.
 A pdffonts list alone does not show which face paints the text. Check the

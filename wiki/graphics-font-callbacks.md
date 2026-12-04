@@ -162,6 +162,13 @@ without changing the glyph shape. Evidence: Driver/Font/Nimbus/nimbusMetrics.asm
 SetupTMatrix; Bitstream/Main/mainPath.asm:BitstreamGenPath;
 TrueType/Adapter/ttpath.c:TrueType_Gen_Path, InitDriversTransformMatrix.
 
+TrueType uses the font ID and style to select the physical face. It applies
+the numeric weight to the selected face's horizontal scale. Bitstream also
+uses the numeric weight to select an outline entry. Evidence:
+Driver/Font/TrueType/Main/truetypePath.asm:TrueTypeGenPath;
+Driver/Font/Bitstream/Main/mainPath.asm:BitstreamGenPath;
+Driver/Font/Bitstream/Main/mainUtils.asm:BitstreamFontDrFindOutlineData.
+
 The path scale also follows ttwidths.c:CalcScaleForWidths: fake bold, script
 half-scale, then width and weight. InitDriversTransformMatrix applies width
 and weight before script half-scale. Fixed-point truncation can therefore
@@ -311,8 +318,10 @@ The native PDF exporter selects a standard PDF face before it tries TrueType
 embedding. Base14Font maps Nimbus Mono to Courier, Nimbus Sans to Helvetica,
 and Nimbus Roman to Times. Mapped TrueType IDs also require the expected
 registered family name. PdfFontRegister is called only when Base14Font has
-no match and the native outline font has positive width, normal weight and
-no TS_OUTLINE. Thus a PDF with no FontFile2 object can still contain font text.
+no match and the run can use PDF text. The exporter uses the registered
+outline maker to check whether it can combine width and numeric weight in
+Tz. TrueType and Nimbus use the product of the two percentages. Other
+makers with non-default weight use native outlines.
 
 PdfBegin writes all 14 standard font objects, even if they are unused.
 A pdffonts list alone does not show which face paints the text. Check the
@@ -322,7 +331,8 @@ fallback and decorations. PdfText writes one absolute Tm/Tj pair per
 character to preserve native advances without PDF font-width tables.
 
 Evidence: Library/Trans/Graphics/Vector/PDF/pdfGeos.c:Base14Font and text;
-pdfWriter.c:PdfBegin, PdfEndPage and PdfText.
+pdfStream.asm:PDFOUTLINEFONTMAKER; pdfWriter.c:PdfBegin, PdfEndPage and
+PdfText.
 
 
 ## Transformed TrueType bitmap limits

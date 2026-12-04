@@ -115,19 +115,21 @@ _check_fatal_error; Tools/swat/lib.new/fatalerr.tcl:why-warning.
 # Native PDF text outline fallback
 
 pdfGeos.c:text writes each visible character through glyphPath when
-nativeGlyphs is set. Triggers include outline style, zero font width,
-non-default font weight, or a family outside Base14Font when PdfFontRegister
-cannot supply an embedded font. PdfFontRegister requires a supported,
-physical TrueType face; it can reject synthetic or unsupported faces.
+nativeGlyphs is set. Triggers include outline style, zero font width or
+weight, non-default weight with a maker other than TrueType or Nimbus, or
+a family outside Base14Font when PdfFontRegister cannot supply an embedded
+font. PdfFontRegister requires a supported physical TrueType face and can
+reject synthetic faces.
 glyphPath serializes a fresh positioned outline for each occurrence.
 There is no reusable fallback-glyph resource. This route can produce
 large page streams and no searchable PDF text, even with no raster images.
 Evidence: Library/Trans/Graphics/Vector/PDF/pdfGeos.c:Base14Font, text,
 glyphPath; pdfFont.c:PdfFontRegister; pdfStream.asm:PDFGETTTFFACE.
 
-For font text, pdfGeos.c:text sets Tz to the effective GEOS width percentage
-at the start of each PDF text object. The scale persists across BT and ET,
-so this includes 100 percent for normal-width text. pdfWriter.c:PdfText
+For font text, pdfGeos.c:text sets Tz at the start of each PDF text object.
+It multiplies the effective GEOS width and weight and divides by 100.
+The scale persists across BT and ET, so the writer also emits 100 percent
+for text with normal width and weight. pdfWriter.c:PdfText
 sets an absolute text matrix for each character to preserve its GEOS position.
 The native TrueType outline path applies the width percentage to TM_e11
 separately from italic shear. Evidence: pdfGeos.c:text; pdfWriter.c:PdfText;

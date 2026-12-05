@@ -31,6 +31,15 @@ keeps promotion messages and runtime output in one log for each normal
 launch. Direct calls to the internal run launchers append to the existing
 log.
 
+The internal GEOS restart (`SST_RESTART`) reloads the GEOS loader in the
+current DOS session. It bypasses both the host wrapper and `SETUP.BAT`.
+A normal GEOS exit returns to the packaged BaseBox autoexec, which then
+runs `exit`. The host run launcher already exited after starting BaseBox.
+The next launch through the host wrapper can promote a pending BaseBox
+launcher. See `Library/Kernel/Sys/sysMisc.asm:SysShutdown`,
+`Library/Kernel/Dosappl/dosapplMain.asm:DosExecRestartSystem`, and the
+packaging templates `basebox.launch.templ.conf` and `ensemble-run.*`.
+
 ## Desktop directory at startup
 
 The BaseBox autoexec calls `SETUP.BAT` and waits for it to return before
@@ -276,6 +285,40 @@ script generation therefore gets an activation copy command automatically.
 from the detected `BLD<number>` Basebox folder. Packaging requires exactly
 one activation version file; older GEOS archives must be rebuilt first.
 Plain DOS builds keep the PC/GEOS line without a Basebox line.
+
+The root `VERSION.TXT` records the copy phase, which can run before
+activation succeeds. The generated `GACT.BAT` copies it before
+`GSETUP.EXE /WRITEGFS`. A writer error can leave the old GFS image
+selected and the new version text in the root. See `buildbbx.pl`
+(`GenerateFreeGEOSSetupCopyScript`) and `gsetup.bat` (`COPYACT`).
+
+The packaging run launchers use a host `BASEBOX_BUILD` override before
+their packaged default to select the binary. The Basebox entry in
+`VERSION.TXT` reflects the packaged build. `HostIfDetect(HIF_API_HOST)`
+checks the Basebox signature and returns a host API version. See
+`Library/HostIf/hostif.asm:HostIfDetect` and `CInclude/hostif.h`.
+
+`SysGetDosEnvironment` reads the DOS environment block of the GEOS
+loader. A DOS `SET` command before `LOADER.EXE` is a way to pass startup
+data to a GEOS app. The name comparison is case-sensitive. The C
+function returns false on success, including when the value is
+truncated to fit. See `Library/Kernel/Sys/sysMisc.asm`
+(`SysGetDosEnvironmentReal`) and `Library/Kernel/Sys/sysC.asm`
+(`SYSGETDOSENVIRONMENT`).
+
+The SBCS factory `Template/net.ini` supplies `[system] version = 4.100`.
+`Library/Kernel/Timer/timerInit.asm:ComputeCPUSpeed` reads this key
+as an integer and uses 4 to enable a CPU speed clamp. The GPC-only
+Preferences information dialog reads the key as text. See
+`Appl/Preferences/PrefMgr/prefmgrApplication.asm:PrefMgrGenPrimaryKbd`.
+
+Setup reads the release of the loaded kernel with `GeodeGetInfo`
+and `GGIT_GEODE_RELEASE`. See
+`Appl/Preferences/Setup/setupSysInfo.asm:SysInfoPrintRelease`.
+`Include/Win32/geos.mk` can set `RN_engineering`, the fourth word
+of the release number, from `GEOS_BUILD_NUMBER` when it builds with
+the installed revision file. This is separate from the distribution
+tag that `var.pl` uses for `VERSION.TXT`.
 
 ## Literal parentheses in INI templates
 

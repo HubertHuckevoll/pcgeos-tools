@@ -37,6 +37,14 @@ EnumerateDevice to map the name to the driver's device table. Thus, a
 DefPrinter name change must include an update of saved device values, or
 support for the old name. The name is not only a display label.
 
+The printer category's driver key supplies the installed file name to
+GeodeUseDriver. The product template uses EC-long with the GEOS long
+file name. Keep that name and the device name when changing the
+permanent geode name or DOS file name to preserve this configuration.
+Evidence: Library/Spool/Process/processLoop.asm (LoadPrinterDriver),
+Library/User/User/userUtils.asm (UserLoadExtendedDriver), and
+Tools/build/product/bbxensem/Template/net.ini.
+
 # Printer Status and file output
 
 Printer Status is part of spool.geo. It omits individual PPT_FILE printers

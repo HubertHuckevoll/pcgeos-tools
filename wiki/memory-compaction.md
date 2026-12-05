@@ -49,6 +49,11 @@
 
 - `ObjCallInstanceNoLock` returns DS fixed up to the original block after relocation; even a locked LMem/object block may move during a call. Do not restore a saved raw DS over that returned segment. Save chunk handles instead, and re-dereference instance pointers after calls. Evidence: `Library/Kernel/Object/objectClass.asm:ObjCallInstanceNoLock` (contract); `Library/User/Gen/genClassCommon.asm:GenGenSetUsable` forces specific building through `MSG_SPEC_SET_USABLE`.
 
+- The zlib compressor retains the address of the caller's `z_stream` in
+  `deflate_state.strm`. Keep `z_stream` in a locked block when the caller
+  unlocks its own context between calls. Evidence:
+  `Library/Breadbox/zlib/DEFLATE.c` (deflateInit2_, deflate, fill_window).
+
 ## Movable code and stable resource IDs
 
 Adding a code segment can change implicit resource IDs. To fix the order,

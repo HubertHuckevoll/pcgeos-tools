@@ -461,3 +461,34 @@ Do not record:
 Prefer correcting an existing entry over adding a contradictory one. Keep entries concise.
 
 After changing code, re-evaluate corresponding entries.
+
+## Persistent Progress Tracking
+
+For complex or multi-step implementation tasks, maintain a PROGRESS.md file in the directory of the geode currently being worked on, serving as persistent working memory.
+
+Create the file before starting implementation and keep it continuously updated.
+
+It must contain:
+
+- **Goal:** Original task, requirements and constraints.
+- **Plan:** Implementation steps with their current status.
+- **Progress:** Completed work and significant changes.
+- **Decisions:** Architectural decisions and their rationale.
+- **Validation:** Tests performed, results and known regressions.
+- **Open issues:** Unresolved problems, uncertainties and blockers.
+- **Current state:** Exact state of the ongoing implementation.
+- **Next steps:** Concrete instructions for resuming work.
+
+### Operating rules
+
+- Update the file after every significant implementation step, not just at the end of the session.
+- Keep it concise, factual and synchronized with the actual codebase.
+- Record failed approaches when they are relevant to subsequent work.
+- Explicitly distinguish verified results from assumptions.
+- Never rely exclusively on conversation history to preserve important implementation context.
+- Maintain sufficient information for a new Codex session to resume work without access to the previous conversation.
+- When resuming an existing task, read `PROGRESS.md`, inspect the actual repository state and reconcile any discrepancies before continuing.
+- Do not commit `PROGRESS.md` unless explicitly requested.
+- Once the task is fully implemented and validated, mark it as completed.
+
+The progress file is a living checkpoint, not a chronological activity log. Avoid unnecessary duplication and continuously consolidate outdated information.

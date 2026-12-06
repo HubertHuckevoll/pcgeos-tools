@@ -86,6 +86,14 @@ return `SP_TOP` for paths with an unmatched suffix. To identify only the
 root, also check that the suffix is empty. See
 `Library/Kernel/File/filePath.asm:FileParseStandardPathReal`.
 
+An explicit `SP_TOP` passed to `FileConstructFullPath` uses
+`KLV_topLevelPath` and `topLevelDiskHandle`. Other entries in the
+`SP_TOP` search path, such as BOOT and `GFS:\FG`, do not replace
+this local root. This also applies when BaseBox mounts the installation
+on a DOS drive. See `Library/Kernel/File/filePath.asm`
+(`FileConstructFullPath`, mode 2) and `Loader/path.asm`
+(`ParseCmdLineStdPaths`).
+
 ## BaseBox startup paths
 
 The package template uses `mount c ..` and then `cd` with the host name
@@ -109,6 +117,14 @@ in `src/dos/programs/mount.cpp` and `src/dos/drive_local.cpp`.
 The Windows wrapper logs the launch request. BaseBox writes its initial
 `Current dir` diagnostic to standard error before applying `--working-dir`.
 See `main` and `init_logger` in `src/main.cpp`.
+
+On a BaseBox directory mount, the OS/2 FSD can use its host long-name
+path when the host accepts function 71h. With long names available,
+`DOSPathOpCreateDir` sends the native name with the original case.
+Without long-name support, the driver uses DOS 8.3 names. See
+`Driver/IFS/DOS/OS2/os2Lfn.asm`, `os2HostFs.asm:OS2HostFsInit`,
+and `Driver/IFS/DOS/Common/dosVirtual.asm`
+(`DOSVirtMapCheckComponentIsValidDosLongName`).
 
 ## DOS setup drive mapping
 

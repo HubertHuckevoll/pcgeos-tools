@@ -76,8 +76,9 @@ SSI_connection.CE_link (Library/Socket/socketApi.asm:connectionHandler),
 which is assigned during SocketDataConnect
 (Library/Socket/socketConnection.asm). Therefore HTTPGet must bind TLS after
 SocketConnect succeeds; the old native SSL placement before SocketConnect
-passes a zero host connection handle. HTTPGet checks the post-connect binding
-result before the TLS handshake.
+passes a zero host connection handle. Basebox 2.2-beta1 sets the association and
+returns HIF_FAILED even on that path (src/geos/geoshost.cpp,
+HIF_SSL_SET_FD). The return value cannot confirm the binding.
 
 ## TLS server identity
 
@@ -88,6 +89,12 @@ roots, or get the certificate verification result. See Library/SSL/ssl.gp,
 the host-only branch of Library/SSL/ssl/ssl_lib.c, and CInclude/hostif.h.
 Check certificate and name validation in the host before using this API to
 send credentials.
+
+In Basebox 2.2-beta1, src/geos/geoshost.cpp sets the SNI name through
+HIF_SSL_SET_TLSEXT_HOST_NAME and returns HIF_OK (zero). The TLS callback
+validate_certificate checks dates, the chain and the trust roots. It
+checks the subject against the SNI name only if the name is present.
+HostIfDetect(HIF_API_SSL) alone does not report this validation policy.
 
 ## SSL pointer representation
 

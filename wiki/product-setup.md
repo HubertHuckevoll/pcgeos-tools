@@ -1,11 +1,15 @@
 # Product setup and update markers
 
 The host launcher update and DOS product activation are separate steps.
-Both currently use the root `update.txt` marker.
+Both use the root UPDATE.TXT marker.
 
-- `~/pcgeos-packaging/templ/ensemble.sh` and `ensemble.cmd` promote the
-  pending `BASEBOX/ensemble-run.*.update` files. These wrappers preserve
-  `update.txt` for DOS setup when they start the run launcher.
+- The outer launchers in ~/pcgeos-packaging/templ/ensemble.sh and
+  ensemble.cmd check ENSUPD.1 before they use the inner scripts. This file
+  contains one ASCII digit. Bit 0 selects SETUP.BAT (EUG.BAK). Bit 1
+  selects BASEBOX/ensemble-run.sh and .cmd (EUS.BAK and EUC.BAK).
+  Without UPDATE.TXT, restore the selected backups. With UPDATE.TXT,
+  keep the new scripts. Clear the record before starting Basebox.
+  Leave the marker for DOS setup. Ignore old .update files.
 - `~/pcgeos-packaging/templ/basebox.launch.templ.conf` calls `setup.bat`
   before `loader.exe`. The product `SETUP.BAT` selects the build-specific
   `GSETUP` launcher.
@@ -296,11 +300,11 @@ or timestamp is generated for this file.
 from the files under `SETUP/ACTIVATE`. A file added to that payload before
 script generation therefore gets an activation copy command automatically.
 
-`~/pcgeos-packaging/pack-ensemble.sh:add_basebox_version` appends
-`Basebox Build <number>` to the staged activation file. The number comes
-from the detected `BLD<number>` Basebox folder. Packaging requires exactly
-one activation version file; older GEOS archives must be rebuilt first.
-Plain DOS builds keep the PC/GEOS line without a Basebox line.
+The generated GACT.BAT appends the DOS BASEBOX_RELEASE_TAG value to
+the root VERSION.TXT during activation. The version file under
+SETUP/ACTIVATE stays unchanged. An activation copy error sets GS=2 and
+prevents the GFS writer from running. The launch configuration stops
+before LOADER.EXE if UPDATE.TXT remains or GFS.INI is missing.
 
 The root `VERSION.TXT` records the copy phase, which can run before
 activation succeeds. The generated `GACT.BAT` copies it before
@@ -310,7 +314,7 @@ selected and the new version text in the root. See `buildbbx.pl`
 
 The packaging run launchers use a host `BASEBOX_BUILD` override before
 their packaged default to select the binary. The Basebox entry in
-`VERSION.TXT` reflects the packaged build. `HostIfDetect(HIF_API_HOST)`
+`VERSION.TXT` identifies the build at activation. `HostIfDetect(HIF_API_HOST)`
 checks the Basebox signature and returns a host API version. See
 `Library/HostIf/hostif.asm:HostIfDetect` and `CInclude/hostif.h`.
 

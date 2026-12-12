@@ -13,3 +13,11 @@ the long name as a native name, then createGeosUsingNativeName calls
 DOSInitGeosFile with GFT_DATA. Evidence: Library/Kernel/File/fileOpenClose.asm:
 FileCreate contract; TechDocs/Markdown/Routines/rroute_f.md:FileCreate;
 TechDocs/Markdown/Asmref/asmstrdf.md:FileCreateFlags.
+
+HostFS v1 can open a file with its GEOS header visible. FFAF_RAW (0x80)
+is in Include/Internal/fileInt.def, FullFileAccessFlags. HostFSAllocOp
+in Driver/IFS/HostFS/hostfsPath.asm passes the access byte to the host.
+Basebox 2.2-beta1 src/geos/hostfs_volume.cpp uses the flag in open_host
+to set the header skip to zero. HostFS hides @DIRNAME.000 in its
+directory listing. It limits new names to 32 bytes and can show a short
+alias for a longer host name. See make_host_name and lookup.

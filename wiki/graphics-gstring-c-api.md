@@ -629,3 +629,12 @@ unit from an edge to account for inclusive device pixels. This collapses
 a 1-by-1 source rectangle even if its transform covers a large area.
 Evidence: Appl/PDFViewer/main/gfx.goc:opRectangle; MEETING.PDF uses transformed
 unit rectangles for its filled page border.
+
+## Text color in GenGlyph
+
+CommonUI sets enabled glyph text to black in OLGlyphDisplayDraw
+(Library/SpecUI/CommonUI/CGadget/copenGlyphDisplay.asm). It does not call
+OpenGetTextColor to read HINT_GADGET_TEXT_COLOR. For a colored glyph,
+use GSSetTextColorIndex before GSDrawText in a GString moniker.
+Library/User/Vis/visUtilsResident.asm saves and restores the graphics
+state around GrDrawGStringAtCP. See CInclude/gstring.h for the macros.

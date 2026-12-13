@@ -309,3 +309,12 @@
   plain text chunk (Include/Objects/genC.def). For a plain string, use
   MSG_VIS_TEXT_REPLACE_ALL_OPTR with the block handle and string chunk
   (Include/Objects/vTextC.def).
+
+## Pull-down lists and reply bars
+
+For a compact GenItemGroup, use HINT_ITEM_GROUP_MINIMIZE_SIZE with
+HINT_ITEM_GROUP_DISPLAY_CURRENT_SELECTION. See ImportGraphicDisplaySizeChooser
+in Appl/IconEd/UI/appui.goc and Library/SpecUI/CommonUI/CItem/citemItemGroupClass.asm.
+Use HINT_MAKE_REPLY_BAR on a GenInteraction to create an OLReplyBarClass
+(Library/SpecUI/CommonUI/CSpec/cspecInteraction.asm). HINT_SEEK_REPLY_BAR
+requests placement of a child in a reply bar (CWin/cwinDialog.asm).

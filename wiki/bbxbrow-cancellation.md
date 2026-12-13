@@ -128,3 +128,16 @@ status pointer in `IGS_mimeStatus` and checks it at each `IUpdateGIFState`
 step (`ASMIMP/impgif.asm`); its C wrapper publishes progress separately
 (`IMPBMP/impgifc.goc:IGIFAnimGrabFrame`). These paths do not use thread-private
 storage to bind the progress callback to its import.
+
+## HTTP driver cancellation
+
+URL_ENTRY_ABORT takes the same dword token as URB_token. With
+URL_ABORT_STATE_IGNORE_USER_INTERRUPT_MESSAGE, URLDrvMain can return
+URL_RET_MESSAGE with a null message after an abort. Keep the caller's
+cancellation flag until the request returns. See CInclude/htmldrv.h and
+Library/Breadbox/UrlDrv/Wmg3Http/WMG3HTTP.goc, URLDrvAbort and URLDrvMain.
+
+The receive loop calls the progress callback with the connection locked.
+ConnectionFind in WMG3CON.goc waits for access to that connection. Queue UI
+updates from the callback to avoid a deadlock with a UI thread that calls
+URL_ENTRY_ABORT.

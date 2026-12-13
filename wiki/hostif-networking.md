@@ -95,6 +95,9 @@ HIF_SSL_SET_TLSEXT_HOST_NAME and returns HIF_OK (zero). The TLS callback
 validate_certificate checks dates, the chain and the trust roots. It
 checks the subject against the SNI name only if the name is present.
 HostIfDetect(HIF_API_SSL) alone does not report this validation policy.
+In the same source, HIF_SSL_NEW calls tls_load_root_certificates with
+ROOT_CA_DEF and ROOT_CA_DEF_LEN from tls_root_ca.h. Adding a local CA to
+the operating system trust store alone does not add it to this bundle.
 
 ## SSL pointer representation
 
@@ -124,3 +127,13 @@ The fetchWhileImport default is FALSE (init/INIT.goc). When false,
 URLFetchChildThread waits on LPD_importSync after a streamed image fetch before
 accepting its next request (urlfetch/URLFETCH.goc). This is a later image-loading
 cost, distinct from the initial HTML download and parsing.
+
+## HTTP download progress
+
+CInclude/htmldrv.h defines URLRequestBlock.URB_progress. The callback
+receives a negative progress value for status messages and a negative
+total for an unknown length. In Library/Breadbox/UrlDrv/Wmg3Http/WMG3HTTP.goc,
+HTTPGet calls it inside the receive loop with the connection locked.
+A redirect with a response body can also report bytes. Reset the counters
+for the next request. Queue UI changes as in Appl/Breadbox/BbxBrow/htmlview/LoadURL.goc
+(UpdateDownloadProgressDialog). UIOften.goc defines the read-only GenValue bar.

@@ -638,3 +638,13 @@ OpenGetTextColor to read HINT_GADGET_TEXT_COLOR. For a colored glyph,
 use GSSetTextColorIndex before GSDrawText in a GString moniker.
 Library/User/Vis/visUtilsResident.asm saves and restores the graphics
 state around GrDrawGStringAtCP. See CInclude/gstring.h for the macros.
+
+## Bold text with bitmap fonts
+
+GSSetTextStyle(TS_BOLD, 0) requests a bold face. The kernel supplies only underline and strike-through itself (Include/Internal/fontDr.def, KERNEL_STYLES). Library/Kernel/Graphics/graphicsFont.asm, LibFindBestFace and FindNearestBitmap, select the closest bitmap size and style. FontData/Berkeley.fnt contains only regular faces at 9, 10, 12, 14 and 18 points (PointSizeEntry.PSE_style is zero). The algorithmic styles in Library/Kernel/Graphics/graphicsFontDriver.asm, FontDrFindOutlineData, apply to outline drivers. See Driver/Font/TrueType/Adapter/ttwidths.c, CalcTransform, for TS_BOLD.
+
+## Localizable GString labels in GOC
+
+CInclude/gstring.h disables GSDrawTextOptr for GOC. Tools/goc/output.c emits a GString moniker as a byte array. Tools/goc/parse.y (visMonikerFieldFinish) rejects a regular typed chunk as a direct GI_visMoniker assignment.
+
+Use a typed @chunk in a data LMem resource with VisMonikerWithGString, optional style operations, OpDrawTextOptr and a GR_END_GSTRING byte. Initialize ODTO_optr with a reference to a separate null-terminated text chunk. The linker emits a handle relocation in this data resource. Use MSG_GEN_REPLACE_VIS_MONIKER_OPTR to copy the moniker to the object. See Appl/EnsUpd/ensupd.goc (HeadingMoniker), Library/User/Gen/genClassCommon.asm (GenReplaceVisMonikerOptr) and Library/Kernel/Graphics/graphicsString.asm (PETextOptr). Appl/Tools/Localize/Document/documentParse.asm (CheckForGStringOptrsCallback) recognizes GR_DRAW_TEXT_OPTR as a text reference.

@@ -70,3 +70,22 @@ Helpers in another resource must use far calls, including any calls back
 to the core. gfx.goc keeps its near GfxObjFree in the operator loop and
 uses the general ObjFree in moved helpers. Check compiler object code for
 cross-segment calls as well as linker success.
+
+## Browser progressive image callbacks
+
+BbxBrow's `urltext/URLTextImages.goc:ProcessSingleGraphic` stores an exported
+virtual pointer to `LoadGraphicProgressCallback`. The JPEG and GIF importers
+invoke it through `ProcCallFixedOrMovable_pascal`
+(`Library/Breadbox/ImpGraph/IMPBMP/impjpeg.goc`, `impfjpeg.goc`, `impgifc.goc`).
+The callback can wait in `Block` for downloaded bytes
+(`Appl/Breadbox/BbxBrow/urltext/URLTextImageProgress.goc`, LPCT_READ).
+The movable-call resource lock therefore remains held during that wait.
+
+Separate source files do not necessarily mean separate code resources.
+BbxBrow combines several URLText modules with explicit compiler segment
+pragmas and matching Watcom `-nt` settings in `local.mk`. Check both settings
+when changing resource placement. Also check the stream helpers called by
+the callback: a helper in another code resource requires that resource for
+the call. Evidence: `urltext/MemStream.c`, `URLTextImageProgress.goc` and
+`URLTextImages.goc`; kernel lock/return behavior in
+`Library/Kernel/Geodes/geodesResource.asm:ResourceCallInt`.

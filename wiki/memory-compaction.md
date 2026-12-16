@@ -89,3 +89,12 @@ the callback: a helper in another code resource requires that resource for
 the call. Evidence: `urltext/MemStream.c`, `URLTextImageProgress.goc` and
 `URLTextImages.goc`; kernel lock/return behavior in
 `Library/Kernel/Geodes/geodesResource.asm:ResourceCallInt`.
+
+BbxBrow's `mime/GraphicImport.goc` keeps the
+`MSG_IMPORT_THREAD_ENGINE_IMPORT_GRAPHIC` handler, `ToolsImportGraphicByDriver`
+and `ImportGraphicByNative` together in `ImportG_TEXT`. The handler calls these
+wrappers synchronously; `ImportGraphicByNative` calls the decoder through
+`ProcCallFixedOrMovable`. These wrappers therefore keep only their existing
+import resource locked during decoding. A concurrent fetch can still lock
+`LoadURL_TEXT`, which contains `urlfetch/URLLoad.goc` and the transfer-progress
+routines at the end of `htmlview/HTMLViewStatus.goc`.

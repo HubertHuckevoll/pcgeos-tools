@@ -77,3 +77,28 @@
   Library/SpecUI/CommonUI/CView/cviewPane.asm:OLPaneFinishSetDocSize;
   Library/SpecUI/CommonUI/CMain/cmainDocPhysical.asm:
   OLDocumentCreateUIForDocument, OLDocumentAttachUIToDocument and CallSetContent.
+- To expand a drop-down list, put HINT_EXPAND_WIDTH_TO_FIT_PARENT on
+  the GenItemGroup as well as its row. OLItemGroupScanPopupHints and
+  OLIGCopyHint in Library/SpecUI/CommonUI/CItem/citemItemGroupClass.asm
+  copy the width hint to the visual parent. The popup button sizing code
+  in CButton/copenMenuButton.asm checks OLBMA_EXPAND_WIDTH_TO_FIT_PARENT
+  before calculating the width from the list contents.
+- In Motif and ISUI, HINT_CUSTOM_EXTRA_MARGINS adds left, top, right
+  and bottom pixels to the default margins. OLGadgetAreaGetMargins reads
+  the hint from the parent window. CalcCtrlMargins reads it from the
+  control after DoReplyBarMargins. See Library/SpecUI/CommonUI/CComp/
+  copenGadgetArea.asm and copenCtrlGeometry.asm.
+
+# Custom control redraw
+
+OLCtrl defaults to VCGA_ONLY_DRAWS_IN_MARGINS in
+Library/SpecUI/CommonUI/CComp/copenCtrlClass.asm:DoCtrlHints. A subclass that
+draws inside its bounds must clear this flag. VisUpdateWindowsAndImage in
+Library/User/Vis/visClass.asm allows margin-only invalidation for composites.
+VisCompAddRectToUpdateRegion in Library/User/Vis/visCompGeometry.asm splits
+the bounds into four margin rectangles when this flag is set; it can omit
+custom drawing in the interior. This also applies when geometry moves the
+control without changing its size. OCMLSpecBuild in
+Library/Mailbox/Outbox/outboxControlMessageList.asm clears the same flag for
+a custom-drawn OLCtrl subclass. Geometry hint rescans can set the default
+again, so an override must account for the relevant build or recalc path.

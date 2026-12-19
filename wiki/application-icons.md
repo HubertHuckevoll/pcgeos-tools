@@ -22,3 +22,21 @@ resource. The default VisSpecResolveMonikerList in Library/User/Vis/visSpec.asm
 uses the current display type, VMSF_GSTRING and VMS_ICON. It copies the
 selected chunk over the local list. Library/User/Vis/visUtilsClass.asm
 scores the GString size, color class and aspect ratio in VisFindMoniker.
+
+# Folder icons and link attributes
+
+Library/FMTools/FolderEd/foldered.goc:FEDChangeSingleToken stores the selected
+GeodeToken in FEA_TOKEN. FEDChangeDosFolderToken creates a GFT_DIRECTORY
+@dirname.000 for a DOS directory without GEOS metadata and sets its token.
+FolderEd selects an existing token; tool and standard icon variants belong
+to that token's moniker list in the token database.
+
+FileCreateLink with its final argument zero copies target attributes into
+the link when it is created. The linkAttrs table in
+Library/Kernel/File/fileLink.asm includes FEA_TOKEN, FEA_CREATOR,
+FEA_FILE_TYPE and FEA_DESKTOP_INFO. The DOS driver reads a link's FEA_TOKEN
+from DLH_token, not directly from the current target metadata
+(Driver/IFS/DOS/Common/dosLink.asm:getAttrLinkRoutTable, linkAttrOffsetTable
+and DOSLinkGetExtAttr). Thus changing a target folder's icon later does not
+by itself replace the token stored in an existing link. A client that needs
+the current target icon must resolve the link and read the target metadata.

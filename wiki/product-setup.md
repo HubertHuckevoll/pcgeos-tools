@@ -1,55 +1,40 @@
-# Product setup and update markers
+# Product setup and activation
 
-The host launcher update and DOS product activation are separate steps.
-Both use the root UPDATE.TXT marker.
+Keep the original FREEGEOS directory. ENSEMBLE.BAT calls its
+GSETUP.EXE with /START to read [gfs] bootstrapPath or select the only
+complete distribution. It waits for the selected GSETUP.EXE before loading
+GEOS. Run FREEGEOS\\tag\\GSETUP ACTIVATE to switch manually.
 
-- The outer launchers in ~/pcgeos-packaging/templ/ensemble.sh and
-  ensemble.cmd check ENSUPD.1 before they use the inner scripts. This file
-  accepts ASCII 1 or 3. Both select SETUP.BAT (EUG.BAK). The value 3
-  selects BASEBOX/ensemble-run.sh and .cmd (EUS.BAK and EUC.BAK).
-  Without UPDATE.TXT, restore the selected backups. With UPDATE.TXT,
-  keep the new scripts. Clear the record before starting Basebox.
-  Leave the marker for DOS setup. Ignore old .update files.
-- `~/pcgeos-packaging/templ/basebox.launch.templ.conf` calls `setup.bat`
-  before `loader.exe`. The product `SETUP.BAT` selects the build-specific
-  `GSETUP` launcher.
-- `Tools/build/product/bbxensem/gsetup/gsetup.bat`, labels
-  `CHECKDEFAULTINI` and `DEFAULTCHECK`, skips activation when a user INI
-  and `GFS.INI` exist and `update.txt` is absent. It does not compare the
-  build paths in `GFS.INI` with the selected distribution.
-- The same batch file, labels `UPDATEMARKER` and `DOACTIVATE`, uses the
-  marker to select activation. `GACT.BAT` ends with a native GFS.INI writer.
-  `FINISH` and `CLEARMK` clear the marker after the copy phase, confirmed
-  drive removal and the existing `GFS.INI` check. Mapping or cleanup errors
-  preserve the marker. Explicit `ACTIVATE` leaves the marker unchanged.
+GSETUP.BAT receives the distribution, free drive, temporary result name
+and optional mode. COMMAND.COM can return zero after a batch error.
+Only a successful setup writes OK to the result file. GSETUP.EXE checks
+and removes it. Generated scripts use /COPY to check writes and close
+errors. ENSEMBLE.BAT owns the separate pending request UPDATE.BAT.
 
-Deleting the shared marker in a host wrapper prevents automatic
-activation of an existing installation. A new Basebox build can run with
-the old GEOS build. Launcher promotion must preserve the marker until DOS
-setup has used it.
+See Tools/gsetup/gsetup.c (ActiveDistribution and StartDistribution),
+Tools/build/product/bbxensem/Scripts/buildbbx.pl (GenerateFreeGEOSSetupCopyScripts)
+and Tests/gsetup.pl. Basebox CMD_COPY in src/shell/shell_cmds.cpp does
+not set dos.return_code on every failure.
 
-The host wrappers clear `ensemble.log` before launcher promotion. The run
-launchers append their startup headers (`write_start_log` in
-`ensemble-run.sh`, the startup redirection in `ensemble-run.cmd`). This
-keeps promotion messages and runtime output in one log for each normal
-launch. Direct calls to the internal run launchers append to the existing
-log.
+Only EnsUpd publishes UPDATE.BAT. See Appl/EnsUpd/contract.h
+(ActivationRequest) and package.h (CommitUpdate). The outer host script
+reads the optional rem BASEBOX= directive as data. The generated
+BASEBOX/basebox.launch.conf records the default in its BASEBOX_VERSION
+comment. The inner scripts in Basebox scripts/packaging/Ensemble pass
+the running tag to DOS separately.
 
-The internal GEOS restart (`SST_RESTART`) reloads the GEOS loader in the
-current DOS session. It bypasses both the host wrapper and `SETUP.BAT`.
-A normal GEOS exit returns to the packaged BaseBox autoexec, which then
-runs `exit`. The host run launcher already exited after starting BaseBox.
-The next launch through the host wrapper can promote a pending BaseBox
-launcher. See `Library/Kernel/Sys/sysMisc.asm:SysShutdown`,
-`Library/Kernel/Dosappl/dosapplMain.asm:DosExecRestartSystem`, and the
-packaging templates `basebox.launch.templ.conf` and `ensemble-run.*`.
+The DOS launcher calls UPDATE.BAT with ENSUPD=1. The request checks any
+required Basebox tag and sets ENSUPD=2 only after GSETUP.EXE ACTIVATE
+returns success. The launcher checks the loader and GFS.INI before it
+removes the request. Failure stops startup and allows retry.
+
+An internal SST_RESTART reloads the GEOS loader in the same DOS session.
+It skips both launchers. See Library/Kernel/Sys/sysMisc.asm (SysShutdown)
+and Library/Kernel/Dosappl/dosapplMain.asm (DosExecRestartSystem).
 
 ## Desktop directory at startup
 
-The BaseBox autoexec calls `SETUP.BAT` and waits for it to return before
-it runs `LOADER.EXE`. The autoexec does not check the setup exit status.
-`Tools/gsetup/gsetup.c:execComspec` runs the setup batch through DOS EXEC
-and reads its return code. The generated `GINST.BAT` creates the local
+The Basebox autoexec calls ENSEMBLE.BAT. The generated `GINST.BAT` creates the local
 `DESKTOP` directory during installation. Activation copies bootstrap
 files and writes `GFS.INI`. It does not rerun the install script.
 
@@ -100,12 +85,6 @@ on a DOS drive. See `Library/Kernel/File/filePath.asm`
 
 ## BaseBox startup paths
 
-The package template uses `mount c ..` and then `cd` with the host name
-of the Ensemble folder. The parent path does not appear in the DOS path.
-The DOS `CD` receives the host name as written. Names that need a DOS
-short-name alias can fail before `SETUP.BAT` runs. See `CMD_CHDIR` in
-BaseBox `src/shell/shell_cmds.cpp` at `b37410dea65b`.
-
 BaseBox supports `MOUNT -pr` to resolve a relative host path from the
 last loaded configuration file. For a config in `ENSEMBLE/BASEBOX`,
 `mount c .. -t dir -pr` maps the Ensemble folder to DOS `C:\` directly.
@@ -133,7 +112,7 @@ and `Driver/IFS/DOS/Common/dosVirtual.asm`
 ## DOS setup drive mapping
 
 `Tools/gsetup/gsetup.c` passes the distribution directory, a free drive
-letter (or `-` when none is available), and then the user arguments to
+letter (or `-` when none is available), a result filename and then the user arguments to
 `gsetup.bat`. The generated `GINST.BAT` and `GACT.BAT` already take the
 source drive as their first argument. `GACT.BAT` also receives the original
 absolute distribution directory as its second argument. No fixed drive
@@ -164,12 +143,12 @@ DOSBox and FreeCOM must cover both output handles.
 ## GFS bootstrap path handling
 
 `Tools/gsetup/gsetup.c:WriteGfsIni` generates `GFS.INI` during install and
-activation. There is no staged INI template. The last command in the
+activation. There is no staged INI template. The writer command in the
 generated `GACT.BAT` is `%2\GSETUP.EXE /WRITEGFS NET.INI` or `NETEC.INI`.
 `Scripts/buildbbx.pl:GenerateFreeGEOSSetupCopyScript` selects the filename
 from the build's EC flag, including trailing `ec=true/false` overrides.
 A stale staged `GFS.INI` in a reused build tree is excluded from copies.
-The writer result is checked before drive cleanup and marker deletion.
+The writer result is checked before drive cleanup.
 
 The writer normalizes the selected distribution path and the local current
 directory with Watcom `_fullpath`. The four physical paths are relative
@@ -210,8 +189,7 @@ setup removes that mapping before GEOS starts. `GSETUP.BAT` passes the
 original path as `GACT.BAT`'s `%2` for the writer. If the first launcher
 itself runs through an existing drive alias, `resolveOwnPath` preserves
 that drive letter. An absolute path in `GFS.INI` then depends on that
-alias. Default setup checks for `GFS.INI` existence only; it does not
-regenerate or validate its paths.
+alias. The selector checks the active distribution before setup.
 
 ## Primary filesystem selection
 
@@ -270,7 +248,7 @@ The install phase supplies the initial primary INI. Activation supplies
 bootstrap files and regenerates `GFS.INI`. A change to the install
 template does not repair an existing primary INI during activation.
 See `Tools/build/product/bbxensem/bbxensem.filetree` (`setup/install`)
-and `gsetup/gsetup.bat` (`CHECKDEFAULTINI`, `DOINSTALL`, `UPDATEMARKER`).
+and `gsetup/gsetup.bat` (`CHECKINI`, `INSTALL`, `ACTIVATE`).
 
 ## Application links in split installations
 
@@ -302,9 +280,8 @@ script generation therefore gets an activation copy command automatically.
 
 The generated GACT.BAT appends the DOS BASEBOX_RELEASE_TAG value to
 the root VERSION.TXT during activation. The version file under
-SETUP/ACTIVATE stays unchanged. An activation copy error sets GS=2 and
-prevents the GFS writer from running. The launch configuration stops
-before LOADER.EXE if UPDATE.TXT remains or GFS.INI is missing.
+SETUP/ACTIVATE stays unchanged. An activation copy error leaves GS=2 and
+prevents the GFS writer from running. ENSEMBLE.BAT stops before LOADER.EXE if activation fails.
 
 The root `VERSION.TXT` records the copy phase, which can run before
 activation succeeds. The generated `GACT.BAT` copies it before
@@ -412,8 +389,5 @@ Tools/build/product/bbxensem/Template/net.ini uses VAR(updatetag) for
 [system] versionTag. The ZIP directory and the INI tag must match the
 PC/GEOS offer (Appl/EnsUpd/package.h:ExtractTree and contract.h:Metadata).
 
-The packaging script pack-ensemble.sh:detect_basebox_build_dir uses the
-validated archive directory directly. Both ensemble-run launchers pass
-the selected BASEBOX_BUILD, including BLD tags, to the DOS environment
-as BASEBOX_RELEASE_TAG. EnsUpd uses HostIfDetect(HIF_API_HOST) to detect
-Basebox even when the version is unknown.
+The packaging script pack-ensemble.sh checks both components in
+extract_component. EnsUpd uses HostIfDetect(HIF_API_HOST) to detect Basebox.

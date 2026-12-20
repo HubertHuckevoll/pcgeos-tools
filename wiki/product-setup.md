@@ -16,7 +16,7 @@ Tools/build/product/bbxensem/Scripts/buildbbx.pl (GenerateFreeGEOSSetupCopyScrip
 and Tests/gsetup.pl. Basebox CMD_COPY in src/shell/shell_cmds.cpp does
 not set dos.return_code on every failure.
 
-Only EnsUpd publishes UPDATE.BAT. See Appl/EnsUpd/contract.h
+Only EnsUpd publishes UPDATE.BAT. See Appl/EnsUpd/ensupd.goc
 (ActivationRequest) and package.h (CommitUpdate). The outer host script
 reads the optional rem BASEBOX= directive as data. The generated
 BASEBOX/basebox.launch.conf records the default in its BASEBOX_VERSION
@@ -387,7 +387,7 @@ Tools/build/build/var.pl:SetVars resolves versionTag once. It saves the
 uppercase value in updatetag before removing BLD from buildnumber.
 Tools/build/product/bbxensem/Template/net.ini uses VAR(updatetag) for
 [system] versionTag. The ZIP directory and the INI tag must match the
-PC/GEOS offer (Appl/EnsUpd/package.h:ExtractTree and contract.h:Metadata).
+PC/GEOS offer (Appl/EnsUpd/package.h:ExtractTree and ensupd.goc:Metadata).
 
 The packaging script pack-ensemble.sh checks both components in
 extract_component. EnsUpd uses HostIfDetect(HIF_API_HOST) to detect Basebox.

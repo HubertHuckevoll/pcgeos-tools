@@ -85,12 +85,12 @@ on a DOS drive. See `Library/Kernel/File/filePath.asm`
 
 ## BaseBox startup paths
 
-BaseBox supports `MOUNT -pr` to resolve a relative host path from the
-last loaded configuration file. For a config in `ENSEMBLE/BASEBOX`,
-`mount c .. -t dir -pr` maps the Ensemble folder to DOS `C:\` directly.
-See `MOUNT::ApplyRelativePath` in `src/dos/programs/mount.cpp` at the
-same revision. This also removes the need for a DOS `CD` to the host
-folder name.
+Start BaseBox with ENSEMBLE as its working directory. Use
+`mount c .. -t dir` to mount the parent directory. Select drive C
+and use `cd \ENSEMBLE` before you call ENSEMBLE.BAT. With the
+-pr option, BaseBox resolves the path from the last configuration
+file. If that file is in ENSEMBLE/BASEBOX, .. points to ENSEMBLE
+itself. See MOUNT::ApplyRelativePath in src/dos/programs/mount.cpp.
 
 For a directory mount, BaseBox keeps the path spelling it received.
 `MOUNT` can list `..\` without showing the resolved host directory.

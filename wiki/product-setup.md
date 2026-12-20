@@ -5,7 +5,7 @@ Both use the root UPDATE.TXT marker.
 
 - The outer launchers in ~/pcgeos-packaging/templ/ensemble.sh and
   ensemble.cmd check ENSUPD.1 before they use the inner scripts. This file
-  contains one ASCII digit. Bit 0 selects SETUP.BAT (EUG.BAK). Bit 1
+  accepts ASCII 1 or 3. Both select SETUP.BAT (EUG.BAK). The value 3
   selects BASEBOX/ensemble-run.sh and .cmd (EUS.BAK and EUC.BAK).
   Without UPDATE.TXT, restore the selected backups. With UPDATE.TXT,
   keep the new scripts. Clear the record before starting Basebox.
@@ -403,3 +403,17 @@ confirmation. Invoke it as `call clean` from another batch file. Its Perl
 wrapper uses `perl -S %0.cmd`, so a call that already includes the .cmd suffix
 would add that suffix twice. Evidence: `bin/clean.cmd`, its batch header and
 argument handling; compare the confirmation prompt in `bin/clean`.
+
+## Distribution tags
+
+Tools/build/build/var.pl:SetVars resolves versionTag once. It saves the
+uppercase value in updatetag before removing BLD from buildnumber.
+Tools/build/product/bbxensem/Template/net.ini uses VAR(updatetag) for
+[system] versionTag. The ZIP directory and the INI tag must match the
+PC/GEOS offer (Appl/EnsUpd/package.h:ExtractTree and contract.h:Metadata).
+
+The packaging script pack-ensemble.sh:detect_basebox_build_dir uses the
+validated archive directory directly. Both ensemble-run launchers pass
+the selected BASEBOX_BUILD, including BLD tags, to the DOS environment
+as BASEBOX_RELEASE_TAG. EnsUpd uses HostIfDetect(HIF_API_HOST) to detect
+Basebox even when the version is unknown.

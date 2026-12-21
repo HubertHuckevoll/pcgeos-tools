@@ -23,6 +23,13 @@ BASEBOX/basebox.launch.conf records the default in its BASEBOX_VERSION
 comment. The inner scripts in Basebox scripts/packaging/Ensemble pass
 the running tag to DOS separately.
 
+EnsUpd reads BASEBOX_RELEASE_TAG from the running DOS session. The
+packaging launchers use the saved default when UPDATE.BAT has no
+rem BASEBOX= line. A temporary BASEBOX_BUILD override can differ from
+that default. See Appl/EnsUpd/ensupd.goc (MSG_GEN_PROCESS_OPEN_APPLICATION,
+UpdateParts and ActivationRequest) and pcgeos-packaging/templ/ensemble.sh
+and ensemble.cmd.
+
 The DOS launcher calls UPDATE.BAT with ENSUPD=1. The request checks any
 required Basebox tag and sets ENSUPD=2 only after GSETUP.EXE ACTIVATE
 returns success. The launcher checks the loader and GFS.INI before it

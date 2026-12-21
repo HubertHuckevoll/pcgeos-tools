@@ -25,8 +25,7 @@ the running tag to DOS separately.
 
 EnsUpd reads BASEBOX_RELEASE_TAG from the running DOS session. The
 packaging launchers use the saved default when UPDATE.BAT has no
-rem BASEBOX= line. A temporary BASEBOX_BUILD override can differ from
-that default. See Appl/EnsUpd/ensupd.goc (MSG_GEN_PROCESS_OPEN_APPLICATION,
+rem BASEBOX= line. See Appl/EnsUpd/ensupd.goc (MSG_GEN_PROCESS_OPEN_APPLICATION,
 UpdateParts and ActivationRequest) and pcgeos-packaging/templ/ensemble.sh
 and ensemble.cmd.
 
@@ -296,8 +295,7 @@ activation succeeds. The generated `GACT.BAT` copies it before
 selected and the new version text in the root. See `buildbbx.pl`
 (`GenerateFreeGEOSSetupCopyScript`) and `gsetup.bat` (`COPYACT`).
 
-The packaging run launchers use a host `BASEBOX_BUILD` override before
-their packaged default to select the binary. The Basebox entry in
+The Basebox entry in
 `VERSION.TXT` identifies the build at activation. `HostIfDetect(HIF_API_HOST)`
 checks the Basebox signature and returns a host API version. See
 `Library/HostIf/hostif.asm:HostIfDetect` and `CInclude/hostif.h`.

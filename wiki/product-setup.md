@@ -89,6 +89,12 @@ on a DOS drive. See `Library/Kernel/File/filePath.asm`
 (`FileConstructFullPath`, mode 2) and `Loader/path.asm`
 (`ParseCmdLineStdPaths`).
 
+For a local path under SP_TOP, FileConstructFullPath with SP_PRIVATE_DATA
+uses the standard directory name from StandardPathStrings. SP_PRIVATE_DATA
+is a direct child of SP_TOP. This builds the local path without searching
+other standard path entries. See Library/Kernel/File/filePath.asm
+(mode 2 and CopyStandardPathComponents) and fileVariable.def.
+
 ## BaseBox startup paths
 
 Start BaseBox with ENSEMBLE as its working directory. Use

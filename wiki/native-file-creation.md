@@ -21,3 +21,10 @@ Basebox 2.2-beta1 src/geos/hostfs_volume.cpp uses the flag in open_host
 to set the header skip to zero. HostFS hides @DIRNAME.000 in its
 directory listing. It limits new names to 32 bytes and can show a short
 alias for a longer host name. See make_host_name and lookup.
+
+For a directory move on the same HostFS volume, FileMove(source, dest,
+0, 0) accepts two paths relative to the current directory. FileMoveCommonReal
+sends FSPOF_MOVE_FILE to the driver. It does not recursively copy a
+directory if the move fails. See Library/Kernel/File/fileFile.asm
+(callFSD and ensureSrcNotDir) and Driver/IFS/HostFS/hostfsPath.asm
+(HFF_MOVE and move).

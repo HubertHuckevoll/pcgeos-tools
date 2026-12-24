@@ -25,18 +25,35 @@ build integration is owned by its maintainer. The separate handoff at
 
 ## Archive rules
 
-Use the exact case and layout above. Include ordinary files and directories
-only. Write directory entries before their children. Include no absolute
-path, link, traversal component, DOS device name, duplicate target or
-second version. GEOS names use DOS 8.3 form and uppercase tags. Basebox
-tags have at most 32 ASCII letters, digits, dots, underscores or hyphens,
-start with a letter or digit and do not end in a dot.
+Use the exact case and component layout above. Directory entries are optional;
+EnsUpd creates missing parents and accepts any entry order. Include ordinary
+files and directories only. Include no absolute path, link, traversal component,
+DOS device name, duplicate file target, case alias, conflicting destination or
+second version. Repeated directory entries do not replace files.
 
-EnsUpd keeps its existing limits: at most 4096 entries, 150 bytes per ZIP
-path, 12 path components, 128 MiB per extracted file and 256 MiB per archive
-or total extracted data. It accepts stored and deflated entries and checks
-CRCs. It retains the existing HostFS 32-byte filename exception for the
-long shader name. General ZIP-limit changes are a separate task.
+PC/GEOS version tags retain uppercase DOS 8.3 form. Ordinary payload names do
+not require DOS 8.3 form. Basebox tags have at most 32 ASCII letters, digits,
+dots, underscores or hyphens, start with a letter or digit and do not end in a
+dot. Payload path components use ASCII letters, digits, dots, underscores,
+hyphens or @, do not start or end with a dot and have at most 32 bytes. EnsUpd
+retains the HostFS alias workaround for the known long shader name. Full
+archive, staging and retained paths must fit their actual GEOS path buffers.
+At most 12 path components below ENSEMBLE keep staging cleanup within its
+recursion bound.
+
+Use classic, single-disk ZIP with stored or deflated entries and no encryption.
+ZIP64 and other compression methods are unsupported. The ZIP format used by
+MiniZip supplies a 16-bit entry count and 32-bit sizes and offsets. CRC and
+exact extracted byte counts are checked. There is no separate 4096-entry,
+150-byte path, 128 MiB file or 256 MiB archive limit.
+
+EnsUpd limits total expanded data to 512 MiB per component, including retained
+payload comparison. Before each component it queries free space on the verified
+HostFS installation volume. It counts new payload writes and setup; retained
+payloads use empty staging files for conflict detection and need no second copy
+of their contents. This is a lower bound: filesystem metadata and other host
+writes can still exhaust space. Write failures use the normal cleanup path.
+Packaging does not apply these storage or decompression limits.
 
 Setup files are nonempty ordinary files of at most 65535 bytes. Put setup
 entries after the complete version payload. In a combined ZIP, put the two
@@ -46,7 +63,13 @@ launcher has no version tag. zip-freegeos.sh in this pcgeos-tools/GeoPulse
 directory packs an existing ENSEMBLE tree with DOS setup last. Use it from
 the external release job; that job is not part of this source checkout.
 
-BOOT/NET.INI must identify the offered versionTag, languageTag and platform.
+BOOT/NET.INI must identify the offered versionTag, languageTag and platform
+in its system section. Section and key names are case-insensitive; values
+must match exactly. Each required key must occur once, including across
+repeated system sections. Other sections do not supply these values. The
+complete file is scanned, including a final line without a newline. Lines
+must fit the 4095-byte line buffer and must contain no NUL bytes. Packaging
+checks the selected language (EN or DE) and pm32 with the same rules.
 EnsUpd checks these values and all required component files before it
 publishes setup. A retained version is checked byte for byte and is never
 modified. Each setup is staged separately even when its payload is reused.
@@ -141,6 +164,11 @@ startup. An external unzip program cannot guarantee atomic installation.
 Do not start a launcher during extraction or an active updater operation.
 
 ## Validation
+
+Run python3 ~/pcgeos-tools/GeoPulse/Test/validation.py with the Watcom environment.
+It compiles the production path, extraction and metadata functions with a small
+filesystem and ZIP simulation. It also checks packaging with local ZIP fixtures.
+Generated host test files use Appl/EnsUpd/Test and are removed after the run.
 
 Run python3 ~/pcgeos-tools/GeoPulse/Test/publication.py with the Watcom environment.
 It compiles the actual publication and recovery functions for Linux and

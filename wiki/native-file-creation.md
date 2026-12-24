@@ -28,3 +28,18 @@ sends FSPOF_MOVE_FILE to the driver. It does not recursively copy a
 directory if the move fails. See Library/Kernel/File/fileFile.asm
 (callFSD and ensureSrcNotDir) and Driver/IFS/HostFS/hostfsPath.asm
 (HFF_MOVE and move).
+
+## HostFS free-space query
+
+After FileSetCurrentPathRaw selects a HostFS root, FileGetCurrentPath with a
+zero buffer size returns its disk handle without copying a path. Pass this
+handle to DiskGetVolumeFreeSpace and check ThreadGetError before using the
+32-bit byte count. The C wrapper clears the error on success and stores the
+FileError on failure. A standard-path constant passed directly to the disk
+query resolves to topLevelDiskHandle, not an arbitrary HostFS mount.
+
+Evidence: CInclude/file.h and disk.h; Library/Kernel/File/filePath.asm
+(FileGetCurrentPath, cx may be zero); Library/Kernel/Disk/diskHigh.asm
+(DiskVolumeOp); diskC.asm (DISKGETVOLUMEFREESPACE); and
+Driver/IFS/HostFS/hostfsDisk.asm (HostFSDiskFindFree, HFF_DISK_INFO).
+The query does not reserve space against other host writes.

@@ -2,10 +2,13 @@
 
 A new library geode's normal build creates its `.ldf` in its own `Installed/` build directory. Dependent geodes look for library definitions in `Installed/Include/`. After building the library, run `pmake lib` in its Installed build directory to copy the `.ldf` there before building dependents. See `CInclude/geode.mk` and `Include/sun.geode.mk`, the `LIBOBJ` and `lib` rules.
 
-On Linux, `pmake -n` previews commands. `pcgeos-tools/aihelp.py:build_once`
-uses `-n` for its NC pass. To build both variants, specify both targets,
-for example `pmake bitmapec.geo bitmap.geo`. See the `case 'n'` branches
-in `Tools/pmake/pmake/main.c:MainParseArgs`.
+The meaning of `pmake -n` depends on the tool build. In
+Tools/pmake/pmake/main.c:MainParseArgs, the `unix` branch sets noExecute;
+the other branch sets NO_EC and uses `-u` for a command preview. A `_LINUX`
+build without `unix` uses the second branch. Do not select the meaning only
+from the host operating system. `pcgeos-tools/aihelp.py:build_once` uses `-n`
+for its NC pass. Explicit EC/NC targets, such as
+`pmake bitmapec.geo bitmap.geo`, avoid this difference.
 
 For a new message or vardata in an existing exported class, use a named
 `incminor` in the library's `.gp` file. Use the same name with `protominor`

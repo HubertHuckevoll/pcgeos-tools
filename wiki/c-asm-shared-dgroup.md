@@ -149,3 +149,21 @@ offset relocations are unchanged by this form; a cast on the destination
 instead produces W120. See `Ijgjpeg/DECOMP/JDATASRC.c:jpeg_stdio_src` for
 the source-manager method assignments. Inspect OMF code and relocations
 with `wdis -a -l=<listing> <object>`.
+
+## Borrowing stack space from a C adapter
+
+ThreadBorrowStackSpace reuses the thread's existing stack block. If the free
+space is too small, it saves the active frames in a movable block and resets
+SP. It does not enlarge the stack. Its size check includes the kernel's
+100-byte interrupt reserve. The scheduler thread cannot borrow this way.
+
+An ESP adapter must read its arguments before borrowing. It must not pass
+pointers to the saved caller frames. Push the saved-stack token and the
+callee's arguments on the active stack after borrowing. Return the borrowed
+space before using BP-relative arguments, saved registers, or the epilogue.
+ThreadReturnStackSpace accepts a zero token and preserves AX on both paths,
+so a C status result can pass through unchanged. Locked heap pointers remain
+valid across the borrow. Evidence: Library/Kernel/Thread/threadThread.asm:
+ThreadBorrowStackSpace, ThreadReturnStackSpace; Include/Internal/threadIn.def:
+SavedStackHeader, StackFooter; Library/Kernel/kernelConstant.def:
+STACK_RESERVED_FOR_INTERRUPTS.

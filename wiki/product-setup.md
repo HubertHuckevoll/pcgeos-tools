@@ -1,38 +1,43 @@
 # Product setup and activation
 
-Keep the original FREEGEOS directory. ENSEMBLE.BAT calls its
-GSETUP.EXE with /START to read [gfs] bootstrapPath or select the only
-complete distribution. It waits for the selected GSETUP.EXE before loading
-GEOS. Run FREEGEOS\\tag\\GSETUP ACTIVATE to switch manually.
+Each component supplies setup outside its version directory. The stable
+ENSEMBLE.BAT CALLs FREEGEOS/SETUP.BAT when present and requires GEOSSETUP=1,
+GFS.INI and its loader before it removes setup. Without setup it loads GEOS
+directly. /START, distribution search and UPDATE.BAT are removed. Manual
+FREEGEOS\tag\GSETUP ACTIVATE remains available.
 
-GSETUP.BAT receives the distribution, free drive, temporary result name
-and optional mode. COMMAND.COM can return zero after a batch error.
-Only a successful setup writes OK to the result file. GSETUP.EXE checks
-and removes it. Generated scripts use /COPY to check writes and close
-errors. ENSEMBLE.BAT owns the separate pending request UPDATE.BAT.
+The distribution setup installs only without GEOS.INI or GEOSEC.INI. With
+a user INI it calls ACTIVATE. GFS.INI without either user INI stops setup.
+GSETUP.EXE checks bootstrap files before the batch runs. GSETUP.BAT receives
+the distribution, free drive, temporary result name and optional mode.
+COMMAND.COM can return zero after a batch error. Only success writes OK
+to the result file; GSETUP.EXE checks and removes it. Generated scripts
+use /COPY to check writes and close errors.
 
-See Tools/gsetup/gsetup.c (ActiveDistribution and StartDistribution),
-Tools/build/product/bbxensem/Scripts/buildbbx.pl (GenerateFreeGEOSSetupCopyScripts)
-and Tests/gsetup.pl. Basebox CMD_COPY in src/shell/shell_cmds.cpp does
-not set dos.return_code on every failure.
+EnsUpd keeps scripts in private ENSUPD staging outside the GEOS and BASEBOX payload directories.
+It moves DOS setup to FREEGEOS/SETUP.NEW, publishes Basebox setup through
+setup.sh.new and setup.cmd.new, then renames SETUP.NEW to SETUP.BAT last.
+The host launchers ignore Basebox setup while SETUP.NEW exists. Locked
+recovery removes guarded host scripts and deletes SETUP.NEW last. A pending
+SETUP.BAT blocks a new update. See Appl/EnsUpd/package.h (ExtractTree,
+CommitUpdate, RecoverSetup), ensupd.goc (MSG_EU_INSTALL) and
+pcgeos-packaging/templ/ensemble.sh and ensemble.cmd.
 
-Only EnsUpd publishes UPDATE.BAT. See Appl/EnsUpd/ensupd.goc
-(ActivationRequest) and package.h (CommitUpdate). The outer host script
-reads the optional rem BASEBOX= directive as data. The generated
-BASEBOX/basebox.launch.conf records the default in its BASEBOX_VERSION
-comment. The inner scripts in Basebox scripts/packaging/Ensemble pass
-the running tag to DOS separately.
+Host setup writes one # BASEBOX_VERSION=tag selection comment to
+BASEBOX/basebox.launch.conf. The outer launcher checks setup's exit status
+and selection before removing both host setup scripts. Inner Basebox
+launchers must retain this comment when generating runtime configuration
+and pass their actual BASEBOX_RELEASE_TAG to DOS. The future maintainer
+component is still required to test that interface. EnsUpd reads the tag
+from the running DOS environment.
 
-EnsUpd reads BASEBOX_RELEASE_TAG from the running DOS session. The
-packaging launchers use the saved default when UPDATE.BAT has no
-rem BASEBOX= line. See Appl/EnsUpd/ensupd.goc (MSG_GEN_PROCESS_OPEN_APPLICATION,
-UpdateParts and ActivationRequest) and pcgeos-packaging/templ/ensemble.sh
-and ensemble.cmd.
-
-The DOS launcher calls UPDATE.BAT with ENSUPD=1. The request checks any
-required Basebox tag and sets ENSUPD=2 only after GSETUP.EXE ACTIVATE
-returns success. The launcher checks the loader and GFS.INI before it
-removes the request. Failure stops startup and allows retry.
+See Tools/build/product/bbxensem/Template/FreeGEOS/SETUP.BAT and
+ENSEMBLE.BAT, Tools/gsetup/gsetup.c (CheckDistribution),
+Tools/build/product/bbxensem/Scripts/buildbbx.pl
+(GenerateFreeGEOSSetupCopyScripts), and
+~/pcgeos-tools/GeoPulse/DistributionSetup.md. The host publication test is
+~/pcgeos-tools/GeoPulse/Test/publication.py. A successful host simulation does not prove
+HostFS runtime behavior.
 
 An internal SST_RESTART reloads the GEOS loader in the same DOS session.
 It skips both launchers. See Library/Kernel/Sys/sysMisc.asm (SysShutdown)
@@ -201,7 +206,7 @@ setup removes that mapping before GEOS starts. `GSETUP.BAT` passes the
 original path as `GACT.BAT`'s `%2` for the writer. If the first launcher
 itself runs through an existing drive alias, `resolveOwnPath` preserves
 that drive letter. An absolute path in `GFS.INI` then depends on that
-alias. The selector checks the active distribution before setup.
+alias. GSetup checks its own distribution before setup.
 
 ## Primary filesystem selection
 

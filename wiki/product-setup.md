@@ -14,6 +14,21 @@ COMMAND.COM can return zero after a batch error. Only success writes OK
 to the result file; GSETUP.EXE checks and removes it. Generated scripts
 use /COPY to check writes and close errors.
 
+The bootstrap contract is the 19 nonempty regular payload files in
+Tools/gsetup/gsetup.c:CheckDistribution, including VERSION.TXT and all
+supplied BOOT filesystem drivers. GSetup keeps EC/NC filename selection.
+Appl/EnsUpd/package.h:RequiredFile and pcgeos-packaging/pack-ensemble.sh:
+extract_component require the NC names. The two outer DOS startup files
+are separate layout requirements. pcgeos-tools/GeoPulse/Test/validation.py
+checks list equality and rejection before setup publication.
+
+The generated GINST.BAT copies its primary user INI last. Its presence
+selects activation on the next start. Tools/gsetup/gsetup.c:CopyFile stages
+root GEOS.INI and GEOSEC.INI until reads, writes and both closes succeed.
+Replacement preserves attributes and uses backup/rollback; read-only user
+INIs are not replaced. A failed rollback keeps and reports the old backup.
+Separate DOS renames do not give automatic power-loss recovery.
+
 EnsUpd keeps scripts in private ENSUPD staging outside the GEOS and BASEBOX payload directories.
 It moves DOS setup to FREEGEOS/SETUP.NEW, publishes Basebox setup through
 setup.sh.new and setup.cmd.new, then renames SETUP.NEW to SETUP.BAT last.
@@ -30,6 +45,14 @@ launchers must retain this comment when generating runtime configuration
 and pass their actual BASEBOX_RELEASE_TAG to DOS. The future maintainer
 component is still required to test that interface. EnsUpd reads the tag
 from the running DOS environment.
+
+SDK targets use the same EC/NC setup templates but do not supply the
+packaged host launchers and saved Basebox selection. EnsUpd checks that
+layout with EnterRoot before loading HTTP or requesting an offer. Rejected
+automatic checks quit silently; manual checks show NeedLaunch. Installation
+rechecks EnterRoot before locking, staging or publication. See
+Appl/EnsUpd/ensupd.goc, MSG_EU_CHECK and MSG_EU_INSTALL, and package.h,
+EnterRoot. The updater geode build type does not select release packages.
 
 See Tools/build/product/bbxensem/Template/FreeGEOS/SETUP.BAT and
 ENSEMBLE.BAT, Tools/gsetup/gsetup.c (CheckDistribution),

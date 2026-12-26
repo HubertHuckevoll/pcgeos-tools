@@ -29,6 +29,11 @@ Replacement preserves attributes and uses backup/rollback; read-only user
 INIs are not replaced. A failed rollback keeps and reports the old backup.
 Separate DOS renames do not give automatic power-loss recovery.
 
+EnsUpd processes GEOS and then Basebox when required. Each ZIP is
+downloaded, checked in private staging, closed and deleted before the next
+component starts. ZIP removal failure stops preparation. CommitUpdate
+runs only after all required components pass. See ensupd.goc, MSG_EU_INSTALL.
+
 EnsUpd keeps scripts in private ENSUPD staging outside the GEOS and BASEBOX payload directories.
 It moves DOS setup to FREEGEOS/SETUP.NEW, publishes Basebox setup through
 setup.sh.new and setup.cmd.new, then renames SETUP.NEW to SETUP.BAT last.

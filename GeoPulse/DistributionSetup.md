@@ -121,8 +121,10 @@ interfaces in the future Basebox component.
 
 EnsUpd obtains its existing exclusive update lock before cleanup or writes.
 A pending FREEGEOS/SETUP.BAT blocks a new update and must not be overwritten.
-All package downloads finish before preparation starts. Version payloads
-are checked in the private ENSUPD/GEOS and ENSUPD/BASEBOX directories.
+Each selected component is downloaded and checked in private staging.
+Its ZIP is closed and deleted before the next component starts. A ZIP
+cleanup failure stops preparation. GEOS is processed first, then Basebox
+when required. Version payloads stay in ENSUPD/GEOS and ENSUPD/BASEBOX.
 Only after all required archives pass validation are new versions moved to
 their final paths. Setup files remain outside the payload directories in
 private staging.

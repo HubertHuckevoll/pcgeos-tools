@@ -49,6 +49,16 @@ Wastebasket as links. `NDInitDriveLinks` creates the drive links inside
 Computer from the GEOS drive table. See `DesktopItems`, `NDInitDesktop`,
 and `NDInitDriveLinks` in `Appl/FileMgrs2/CommonDesktop/CMain/cmainInit.asm`.
 
+`FileSetCurrentPath` parses the standard path before it follows links.
+`SetCurPathUsingStdPath` keeps the standard path and the original path
+tail. `FileGetCurrentPath` returns this logical path. `FileEnum` uses it
+to search the configured locations for that standard path with the same
+tail. A link can reach a physical directory without selecting the
+standard path for that directory. See `Library/Kernel/File/filePath.asm`
+(`FileSetCurrentPathReal`, `SetCurPathUsingStdPath`, and
+`FileGetCurrentPath`) and `Library/Kernel/File/fileEnum.asm` (the
+`enumAlongPath` branch).
+
 The DOS file-system driver stores links after the 256-byte GEOS header in
 each directory's `@DIRNAME.000`. Link records start with `LN00`. An ordinary
 DOS directory listing shows the metadata file without its links.

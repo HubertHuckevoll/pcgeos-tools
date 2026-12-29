@@ -89,3 +89,18 @@ links. In `Driver/IFS/DOS/Common/dosLink.asm`, `DOSLinkReadLinkHeader`
 stops on a short read. If it reads a complete record header with a bad
 signature, it tries to truncate the file to 256 bytes. `DOSLinkEnum`
 treats the end of this scan as normal.
+
+## GenFileSelector folder and selection paths
+
+MSG_GEN_FILE_SELECTOR_GET_FULL_SELECTION_PATH returns an empty string
+when no row is selected. GenFileSelectorInitializeVarData sets
+GFSEF_ERROR before the selector has a selection, even if its bound
+folder is valid. Use MSG_GEN_PATH_GET and MSG_GEN_PATH_GET_DISK_HANDLE
+to get the bound folder.
+The full selection path buffer must hold PATH_BUFFER_SIZE plus
+FILE_LONGNAME_BUFFER_SIZE bytes. The handler copies the complete
+selection field after the folder path.
+
+Evidence: Library/User/Gen/genFileSelector.asm
+(GenFileSelectorGetFullSelectionPath, checkSelection and copySelection)
+and Library/User/Gen/genPathUtils.asm (GenPathGet and GenPathGetDiskHandle).

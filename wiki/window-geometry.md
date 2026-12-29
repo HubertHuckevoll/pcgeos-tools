@@ -96,6 +96,14 @@
   control after DoReplyBarMargins. See Library/SpecUI/CommonUI/CComp/
   copenGadgetArea.asm and copenCtrlGeometry.asm.
 
+- Primary window size hints: OLWinScanGeometryHints sets
+  OLCOF_IGNORE_DESIRED_SIZE_HINTS in
+  Library/SpecUI/CommonUI/CWin/cwinClassCommonHigh.asm. OpenRecalcCtrlSize
+  and OLCtrlGetMinSize in CComp/copenCtrlGeometry.asm then skip
+  VisApplySizeHints. Put HINT_MINIMUM_SIZE or HINT_INITIAL_SIZE on a
+  content child, such as a GenInteraction, and use
+  HINT_SIZE_WINDOW_AS_DESIRED on the primary to size it from its children.
+
 # Custom control redraw
 
 OLCtrl defaults to VCGA_ONLY_DRAWS_IN_MARGINS in

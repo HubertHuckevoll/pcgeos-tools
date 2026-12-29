@@ -333,3 +333,39 @@ GenCallParent. Each nested control adds a synchronous call to this path.
 Use HINT_MAKE_REPLY_BAR on a GenInteraction to create an OLReplyBarClass
 (Library/SpecUI/CommonUI/CSpec/cspecInteraction.asm). HINT_SEEK_REPLY_BAR
 requests placement of a child in a reply bar (CWin/cwinDialog.asm).
+
+
+## Tab controls
+
+HINT_ITEM_GROUP_TAB_STYLE uses OLItemGroupClass and OLItemClass; it does
+not create a separate tab class. CheckForTabs in CommonUI/CItem/
+citemItemCommon.asm reads the orientation hints. CheckIfTabItem in
+citemItemClass.asm stores the tab style in OLII_extraRecord and sets
+OLIS_DRAW_AS_TOOLBOX. In Motif and ISUI colour drawing, DrawItemTab in
+citemItemColor.asm draws the item border, and OLItemGroupVisDraw in
+citemItemGroupVeryCommon.asm draws the line between the items and the
+panel. The adjacent GenInteraction draws its other edges through
+HINT_RAISED_FRAME and DrawCtrlFrame in CComp/copenCtrlCommon.asm.
+Appl/SDK_C/Tabs/tabs.goc has examples for all four orientations.
+
+VisGetBounds returns exclusive right and bottom bounds. OpenGetLineBounds
+in CommonUI/CUtils/copenUtils.asm subtracts one from both for line drawing.
+GrFillRect already makes this adjustment in the kernel's FillRectLow
+(Library/Kernel/Graphics/graphicsOutput.asm); do not apply the line
+adjustment to a normal fill rectangle.
+
+OLItemGetGenAndSpecState in CItem/citemItemClass.asm returns the low byte
+of OLBI_specState in BH and OLBI_moreAttrs in BL. A test of the complete
+BX register therefore includes geometry flags, not only selection state.
+The tab drawing code and its callers must use the same return convention.
+
+OLItemTabStyle in Include/Internal/SpecUI/olItemClass.def has four
+orientations, but the DUI folderTabRegionTable in CItem/citemItemBW.asm
+and the inactive OpenLook region tables in citemItemColor.asm each have
+only three entries per state plus a leading dummy. Their state offset is
+half the table length after the dummy. The shared NUM_TAB_STYLES value
+also counts bottom tabs and is not their state offset.
+
+DrawCtrlFrame returns to OpenDrawCtrlMoniker before it constructs
+OpenMonikerArgs. BP must still contain the GState handle at that point;
+OpenDrawCtrlMoniker copies it into OMA_gState for the caption draw.

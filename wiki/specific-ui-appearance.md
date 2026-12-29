@@ -315,6 +315,21 @@
 For a compact GenItemGroup, use HINT_ITEM_GROUP_MINIMIZE_SIZE with
 HINT_ITEM_GROUP_DISPLAY_CURRENT_SELECTION. See ImportGraphicDisplaySizeChooser
 in Appl/IconEd/UI/appui.goc and Library/SpecUI/CommonUI/CItem/citemItemGroupClass.asm.
+For a fixed menu caption, use an explicit GIV_POPUP GenInteraction around
+the item group. MakePopupListIfNeeded in citemItemGroupClass.asm creates a
+popup-list parent for HINT_ITEM_GROUP_MINIMIZE_SIZE. When SELECTION_BOX is
+set, POPUPS_ALWAYS_DISPLAY_CURRENT_SELECTION in CommonUI/cConstant.def
+makes an exclusive popup list show its selection even without
+HINT_ITEM_GROUP_DISPLAY_CURRENT_SELECTION. An explicit menu avoids that
+popup-list conversion.
+For a popup menu that must stay in a content row, also set HINT_AVOID_MENU_BAR.
+OLMapGroup in CommonUI/CSpec/cspecInteraction.asm scans this hint through
+MapGroupHintAvoidMenuBar, sets OLBF_AVOID_MENU_BAR and OLBR_TOP_MENU, and
+skips the SGQT_BUILD_INFO query to generic parents. OLMapGroupUseParent
+then uses the generic parent. Without this hint, a menuable popup queries
+upward; OLCtrlGupQuery in CComp/copenCtrlClass.asm forwards that query with
+GenCallParent. Each nested control adds a synchronous call to this path.
+
 Use HINT_MAKE_REPLY_BAR on a GenInteraction to create an OLReplyBarClass
 (Library/SpecUI/CommonUI/CSpec/cspecInteraction.asm). HINT_SEEK_REPLY_BAR
 requests placement of a child in a reply bar (CWin/cwinDialog.asm).

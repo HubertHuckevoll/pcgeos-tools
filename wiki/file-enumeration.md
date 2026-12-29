@@ -104,3 +104,15 @@ selection field after the folder path.
 Evidence: Library/User/Gen/genFileSelector.asm
 (GenFileSelectorGetFullSelectionPath, checkSelection and copySelection)
 and Library/User/Gen/genPathUtils.asm (GenPathGet and GenPathGetDiskHandle).
+
+## GFS creator attributes on plain files
+
+GFS can return success for FEA_CREATOR or FEA_TOKEN while the returned
+GeodeToken is all zero bytes. A successful attribute read does not prove
+that the file has an associated application. Check the token contents
+before using it to select an application.
+
+Evidence: Driver/IFS/GEOS/Common/gfsExtAttrs.asm, eaAttrOffsetTable and
+GFSEAGetAttrVirtual, copy the stored GEA_creator or GEA_token without
+checking the file type. Tools/gfs/create.c, ProcessDir, clears GFSExtAttrs;
+DoFileHeader fills creator and token only for a valid GEOS file header.

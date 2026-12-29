@@ -116,3 +116,14 @@ Evidence: Driver/IFS/GEOS/Common/gfsExtAttrs.asm, eaAttrOffsetTable and
 GFSEAGetAttrVirtual, copy the stored GEA_creator or GEA_token without
 checking the file type. Tools/gfs/create.c, ProcessDir, clears GFSExtAttrs;
 DoFileHeader fills creator and token only for a valid GEOS file header.
+
+## Application launch folder
+
+AppLaunchBlock.ALB_diskHandle and ALB_path accept a disk handle or standard
+path token and its folder tail. No conversion to a physical path is needed.
+IACPGetDocumentID passes these fields directly to FileSetCurrentPath when
+it identifies the document. Preserve the folder tail for SP_TOP as well.
+ALB_dataFile contains the separate file name.
+
+Evidence: Include/alb.def (AppLaunchBlock), CInclude/alb.goh, and
+Library/User/IACP/iacpConnect.asm (getDataFileID and IACPGetDocumentID).

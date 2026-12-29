@@ -182,9 +182,12 @@ unused filename-derived default segment alongside an explicit source
 that extra default-segment diagnostic. If the entire implementation is
 compiled out, matching a distinct default to its pragma leaves that segment
 empty. A data-only module without a code-segment pragma can instead share
-a live module's default segment. Bsqp and SndChk use scoped -ntprocess_TEXT
-settings for their data-only modules (Appl/Audio/Bsqp/local.mk and
-Appl/Audio/SndChk/local.mk). Existing function placements remain unchanged.
+a live module's default segment. `Appl/FFinder/local.mk` uses
+`XCCOMFLAGS += -ntFFProcess_TEXT` for all modules. FFProcess.goc already
+uses that default name, so its function placement stays unchanged;
+the UI-only FFinder.goc no longer adds a separate empty code segment.
+A shared default needs no target-name filter when it matches the
+existing code module. This applies to both EC and NC builds.
 
 The bookmark sources select their segments before
 `@ifdef COMPILE_OPTION_BOOKMARKS`; the local-page source does so before

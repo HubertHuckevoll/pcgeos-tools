@@ -31,9 +31,16 @@
   HINT_CUSTOM_CHILD_WRAP_SPACING (CInclude/Objects/genC.goh).
   Evidence: TechDocs/Markdown/Concepts/cgeom.md, sections 12.2.3.4 and
   12.2.7 (child spacing).
-- HINT_DIVIDE_WIDTH_EQUALLY belongs on the containing GenInteraction,
-  not a GenValue. Children must accept expansion, for example through
-  HINT_EXPAND_WIDTH_TO_FIT_PARENT on their interaction wrappers.
+- Put HINT_DIVIDE_WIDTH_EQUALLY on the containing composite, not a
+  GenValue. Each child must accept expansion, for example through
+  HINT_EXPAND_WIDTH_TO_FIT_PARENT. For a GenItemGroup, put the division
+  hint on the group and the expansion hint on each GenItem. The group
+  scans OLCtrl geometry hints through OLItemGroupScanGeometryHints
+  (Library/SpecUI/CommonUI/CItem/citemItemGroupClass.asm). OLButton's
+  OLButtonScanGeometryHints uses OpenSetupGadgetGeometryFlags to read
+  item expansion hints (CButton/copenButtonBuild.asm). The division uses
+  the managed child count, not the number of declared generic children
+  (Library/User/Vis/visCompGeometry.asm:SetupLengthToPassKids).
   Evidence: TechDocs/Markdown/Concepts/cgeom.md, section 12.2.4.2.
 - A GenView with both GVDA_NO_LARGER_THAN_CONTENT and
   GVDA_NO_SMALLER_THAN_CONTENT stays at its document-bounds size. Expanding

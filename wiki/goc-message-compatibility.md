@@ -421,3 +421,12 @@ duplicated resource; it does not perform duplication or change thread
 ownership. Library/Breadbox/Impex/PNG/API/ui.goc uses the same pattern.
 Use that pattern for whole-resource duplicates that retain chunk handles;
 MSG_GEN_COPY_TREE allocates new chunks and returns their new optrs.
+
+## Quit during a process message
+
+GenAppQuitCommon sets AS_QUITTING before it sends MSG_META_QUIT to the
+process. GenAppDetach sets AS_DETACHING on the application object.
+A long process method can check these flags on the UI thread with
+MSG_GEN_APPLICATION_GET_STATE before the process dispatches its next
+message. See Library/User/Gen/genAppAttDet.asm and GenAppGetState in
+Library/User/Gen/genAppCommonIACP.asm.

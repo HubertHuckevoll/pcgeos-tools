@@ -40,3 +40,25 @@ from DLH_token, not directly from the current target metadata
 and DOSLinkGetExtAttr). Thus changing a target folder's icon later does not
 by itself replace the token stored in an existing link. A client that needs
 the current target icon must resolve the link and read the target metadata.
+
+# Icons in dynamic lists
+
+Scrolling can request the same row again after a search ends. Resolve the
+path and load the icon when adding the row. Keep the display text and a
+chunk handle for the icon. Share icons by token and keep them until all
+lists that use them have discarded their rows. This keeps file and token
+database access out of the moniker query.
+
+See Appl/FFinder/FFProcess.goc, MSG_FFRL_ADD_MONIKER, GetResultIcon,
+MSG_FFRL_QUERY_MONIKER and MSG_FFRL_CLEAN_SAVED_LIST.
+
+A synchronous call to another thread waits for that thread to finish the
+message. A Stop handler can set a flag while the caller waits, but the
+caller can check the flag only after it resumes. TimerSleep also blocks
+the caller. Use elapsed ticks to limit progress updates without adding
+a sleep. The last displayed file and byte count identify the last update
+only. They do not identify the operation that is waiting.
+
+See Library/Kernel/Geodes/geodesEvent.asm (ObjMessage, WaitForRemoteCall),
+Library/Kernel/Timer/timerList.asm (TimerSleep) and FFProcess.goc
+(UpdateSearchStatus, MSG_FFRL_STOP_SEARCH).

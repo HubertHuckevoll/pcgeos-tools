@@ -127,3 +127,10 @@ ALB_dataFile contains the separate file name.
 
 Evidence: Include/alb.def (AppLaunchBlock), CInclude/alb.goh, and
 Library/User/IACP/iacpConnect.asm (getDataFileID and IACPGetDocumentID).
+
+## File size on DOS
+
+FileSize returns the logical size of a GEOS file. Do not subtract the
+header again. DOSUtilFileSize restores the current position and subtracts
+the GeosFileHeader size for DFF_GEOS. See Library/Kernel/File/fileIO.asm
+(FileSize) and Driver/IFS/DOS/Common/dosIO.asm and dosUtils.asm.
